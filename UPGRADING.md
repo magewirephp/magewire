@@ -56,7 +56,8 @@ The attribute flips a `bc` memo flag in the component snapshot. Without it, new 
 
 Legacy browser events sent through `dispatchBrowserEvent()` are delivered by
 [`magewirephp/magewire-hyva-theme`](https://github.com/magewirephp/magewire-hyva-theme),
-which preserves Magewire 1's `event.detail` payload shape.
+which preserves Magewire 1's `event.detail` payload shape. Magewire 3.8.0 and later need
+`magewirephp/magewire-hyva-theme` 3.1.3 or later for this; older theme releases don't deliver these events.
 
 ## Breaking changes you will hit first
 
