@@ -160,6 +160,14 @@ jobs:
           composer config allow-plugins.mage-os/composer-dependency-version-audit-plugin false
           composer config allow-plugins.magento/composer-dependency-version-audit-plugin false
 
+          # league/flysystem <=3.35.2 carries advisory PKSA-w9tt-7782-78jx (GHSA-cxf4-7mrp-vvpr),
+          # which covers every 2.x release. Magento 2.4.6/2.4.7 and Mage-OS 1.x require
+          # flysystem ^2.4 and have no patched release, so Composer 2.11+ refuses to
+          # resolve them. Ignore only that advisory so those supported lines stay testable
+          # (CI-only; not committed).
+          composer config --json policy.advisories.ignore-id \
+            '{"PKSA-w9tt-7782-78jx": "No patched league/flysystem 2.x exists for Magento 2.4.6/2.4.7 and Mage-OS 1.x."}'
+
           # Path repository pointing at the checked-out module. symlink:false so composer
           # COPIES the module into magento/vendor/ — a symlink leaves the sources outside
           # the Magento root and Magento's filesystem validator rejects template paths
