@@ -125,6 +125,15 @@ jobs:
           composer config allow-plugins.mage-os/composer-dependency-version-audit-plugin false
           composer config allow-plugins.magento/composer-dependency-version-audit-plugin false
 
+          # Composer 2.11+ refuses to resolve packages with security advisories. The older
+          # supported lines pin dependencies that have no patched release in range, e.g.
+          # Magento 2.4.6/2.4.7 and Mage-OS 1.x require league/flysystem ^2.4 (PKSA-w9tt-
+          # 7782-78jx) and spomky-labs/otphp ^10 (PKSA-t85t-2sdq-9qvz and others). This is
+          # a throwaway store for testing Magewire against each line, not an audit of
+          # Magento's own dependencies, so don't block on advisories. The resolver still
+          # picks the newest allowed versions. (CI-only; not committed.)
+          composer config policy.advisories.block false
+
           # Path repository pointing at the checked-out module. symlink:false so composer
           # COPIES it into magento/vendor/ — a symlink leaves the sources outside the
           # Magento root and its filesystem validator rejects paths that resolve outside.
