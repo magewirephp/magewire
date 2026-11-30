@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
+## [3.8.1](https://github.com/magewirephp/magewire/compare/3.8.0...3.8.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** conflict with magewire-hyva-theme releases before 3.1.3 ([#351](https://github.com/magewirephp/magewire/issues/351)) ([e75d9d7](https://github.com/magewirephp/magewire/commit/e75d9d7ce4f3a058cfc9452c487be3c74f34e4f0))
+
 ## [3.8.0](https://github.com/magewirephp/magewire/compare/3.7.2...3.8.0) (2026-11-29)
 
 
