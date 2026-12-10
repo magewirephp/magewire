@@ -38,6 +38,10 @@ class Security implements HydratorInterface
      */
     public function hydrate(Component $component, RequestInterface $request): void
     {
+        if ($request->isSubsequent() && ! isset($request->memo['checksum'])) {
+            throw new CorruptPayloadException(get_class($component));
+        }
+
         if (! isset($request->memo['checksum'])) {
             return;
         }
