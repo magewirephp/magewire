@@ -30,8 +30,16 @@ jobs:
         with:
           php-version: '8.2'
 
-      - name: Configure public Magento mirror
-        run: composer config --global repositories.magento composer https://mirror.mage-os.org/
+      - name: Configure Composer for CI
+        run: |
+          composer config --global repositories.magento composer https://mirror.mage-os.org/
+
+          # Composer 2.11+ refuses to resolve packages with security advisories, and every
+          # magento/framework 103.x requires laminas/laminas-filter 2.x (PKSA-xn7j-m1zk-v6f1),
+          # which has no patched release in range. This install only feeds CI, it's not an
+          # audit of Magento's dependencies, so don't block on advisories. Global config keeps
+          # composer.json unchanged.
+          composer config --global policy.advisories.block false
 
       - name: Install composer
         uses: ramsey/composer-install@v3
