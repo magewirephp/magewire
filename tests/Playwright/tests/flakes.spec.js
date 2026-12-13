@@ -31,7 +31,8 @@ test.describe('Magewire Playwright — Flake gallery', () => {
             .locator('[wire\\:id]')
             .evaluateAll((elements) => elements.map((element) => element.getAttribute('wire:id')));
 
-        expect(occurrenceIds).toHaveLength(1);
+        // Only the reactive Flakes have a wire:id: the counter and the bare stepper.
+        expect(occurrenceIds).toHaveLength(2);
         expect(new Set(occurrenceIds).size).toBe(occurrenceIds.length);
     });
 
@@ -56,6 +57,26 @@ test.describe('Magewire Playwright — Flake gallery', () => {
         await expect(page.getByTestId('flake-gallery-refresh-count')).toHaveText('1');
         await expect(count).toHaveText('1');
         await expect(profileCard.locator('.mw-flake-heading')).toHaveText('User profile');
+    });
+
+    test('updates a reactive Flake used without any tag attributes or props', async ({ page }) => {
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+
+        const host = page.getByTestId('bare-reactive-flake');
+        const stepper = host.getByRole('group', { name: 'Quantity' });
+        await expect(stepper).toHaveAttribute('wire:id', /.+/);
+        await expect(stepper.locator('output')).toHaveText('0');
+
+        for (const expected of ['1', '2']) {
+            const response = page.waitForResponse(r => r.url().includes('/magewire/update'));
+            await stepper.getByRole('button', { name: 'Increase' }).click();
+            expect((await response).status()).toBe(200);
+            await expect(stepper.locator('output')).toHaveText(expected);
+        }
+
+        await expect(stepper).toHaveClass(/mw-flake-stepper/);
+        expect(errors).toEqual([]);
     });
 
     test('runs @foreach and @if directives around Flake occurrences', async ({ page }) => {

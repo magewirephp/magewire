@@ -65,8 +65,11 @@ class SupportMagewireFlakes extends ComponentHook
         on('dehydrate', static function (Component $component, ComponentContext $context) {
             $flake = self::tag($component->magewireBlock());
 
-            // Nothing passed, nothing to remember.
-            if ($flake === null || array_filter($flake) === []) {
+            /*
+             * Also when the tag passed nothing: the memo is what marks the block as a Flake on an update request, so its
+             * template gets an (empty) $__attributes and $__props there too.
+             */
+            if ($flake === null) {
                 return;
             }
 

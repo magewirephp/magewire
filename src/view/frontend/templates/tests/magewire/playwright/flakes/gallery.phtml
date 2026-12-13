@@ -194,6 +194,11 @@ $directiveModes = ['primary', 'secondary', 'fallback', 'hidden'];
                 through the <code>magewire</code> argument on its layout definition.
             </p>
             <flake:playwright-counter />
+
+            <?php /* A reactive Flake whose template renders $__attributes, used without any tag attributes or props. */ ?>
+            <div data-testid="bare-reactive-flake">
+                <flake:playwright-stepper />
+            </div>
         </div>
     </section>
 </main>
