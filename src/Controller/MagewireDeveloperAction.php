@@ -15,6 +15,7 @@ use Magento\Framework\App\Router\Base;
 use Magento\Framework\App\State as ApplicationState;
 use Magento\Framework\Controller\Result\Forward;
 use Magento\Framework\Controller\Result\ForwardFactory;
+use Magento\Framework\View\Page\Title;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 
@@ -27,7 +28,8 @@ abstract class MagewireDeveloperAction
     public function __construct(
         private readonly PageFactory $pageFactory,
         private readonly ForwardFactory $resultForwardFactory,
-        private readonly ApplicationState $applicationState
+        private readonly ApplicationState $applicationState,
+        private readonly Title|null $title = null
     ) {
     }
 
@@ -43,7 +45,13 @@ abstract class MagewireDeveloperAction
     protected function page(): Page
     {
         $page = $this->page ?? $this->pageFactory->create();
-        $page->getConfig()->getTitle()->set($this->pageTitle);
+
+        /*
+         * Through the injected title when there is one, not $page->getConfig()->getTitle(): the latter builds the
+         * layout during the action and rendering builds it a second time. Handles added in between, by the action or
+         * by an observer, then miss the theme's own variants of them, e.g. Hyvä's "hyva_*" handles.
+         */
+        ( $this->title ?? $page->getConfig()->getTitle() )->set($this->pageTitle);
 
         return $page;
     }

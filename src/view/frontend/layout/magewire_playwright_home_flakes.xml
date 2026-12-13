@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+-->
+<!-- Added to the home page in developer mode only, see Magewirephp\Magewire\Observer\Playwright\AddHomePageFlakes. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd"
+>
+    <head>
+        <css src="Magewirephp_Magewire::css/playwright/flakes.css"/>
+    </head>
+
+    <body>
+        <referenceContainer name="content">
+            <block name="magewire.playwright.home.flakes"
+                   template="Magewirephp_Magewire::tests/magewire/playwright/flakes/home.phtml"
+                   before="-"
+            >
+                <arguments>
+                    <argument name="magewire:compile" xsi:type="boolean">true</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

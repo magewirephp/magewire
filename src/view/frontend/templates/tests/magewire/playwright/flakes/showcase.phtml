@@ -1,0 +1,136 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+
+/*
+ * Six Flakes to try by hand. This block is no Magewire component: "magewire:compile" only compiles its
+ * <flake:...> tags. The input Flake lives in a child component (input-host.phtml), the stepper brings its own.
+ */
+?>
+<main class="mw-flake-showcase" data-testid="flake-showcase">
+    <header class="mw-flake-showcase__header">
+        <p class="mw-flake-showcase__eyebrow">Magewire developer page</p>
+        <h1 class="mw-flake-showcase__title">Flakes</h1>
+        <p class="mw-flake-showcase__intro">
+            Six Flakes, each placed with a <code>&lt;flake:...&gt;</code> tag. Reload the page with the full page cache
+            on and try them again: they work the same from the cache.
+        </p>
+    </header>
+
+    <div class="mw-flake-showcase__grid">
+        <section class="mw-flake-showcase__section" data-testid="flake-demo-badge" aria-labelledby="flake-demo-badge-title">
+            <h2 class="mw-flake-showcase__name" id="flake-demo-badge-title">Badge <flake:playwright-badge prop:tone="neutral">static</flake:playwright-badge></h2>
+            <p class="mw-flake-showcase__label" data-testid="flake-demo-label">
+                Look: a static Flake. Inspect it, its root got the class and data attribute this page passed on the tag.
+            </p>
+            <div class="mw-flake-showcase__stage">
+                <flake:playwright-badge prop:tone="success"
+                                        class="playwright-badge"
+                                        data-playwright="badge"
+                                        data-testid="flake-badge"
+                >In stock</flake:playwright-badge>
+                <flake:playwright-badge prop:tone="warning">Only 2 left</flake:playwright-badge>
+            </div>
+        </section>
+
+        <section class="mw-flake-showcase__section" data-testid="flake-demo-button" aria-labelledby="flake-demo-button-title">
+            <h2 class="mw-flake-showcase__name" id="flake-demo-button-title">Button <flake:playwright-badge prop:tone="neutral">static</flake:playwright-badge></h2>
+            <p class="mw-flake-showcase__label" data-testid="flake-demo-label">
+                Click the primary button: the Alpine.js attributes passed on the tag count your clicks. The second
+                button shows another variant.
+            </p>
+            <div class="mw-flake-showcase__stage">
+                <flake:playwright-button prop:variant="primary"
+                                         data-testid="flake-button-primary"
+                                         x-data="{ clicks: 0 }"
+                                         x-on:click="clicks++"
+                                         x-bind:data-clicks="clicks"
+                >Clicked <span x-text="clicks">0</span> times</flake:playwright-button>
+                <flake:playwright-button prop:variant="secondary" data-testid="flake-button-secondary">Secondary</flake:playwright-button>
+            </div>
+        </section>
+
+        <section class="mw-flake-showcase__section" data-testid="flake-demo-input" aria-labelledby="flake-demo-input-title">
+            <h2 class="mw-flake-showcase__name" id="flake-demo-input-title">Input <flake:playwright-badge prop:tone="success">wire:model</flake:playwright-badge></h2>
+            <p class="mw-flake-showcase__label" data-testid="flake-demo-label">
+                Type something and press "Send to server": the input Flake is bound with wire:model to the component
+                around it, which shows what the server received.
+            </p>
+            <div class="mw-flake-showcase__stage">
+                <?= $block->getChildHtml('input-host') ?>
+            </div>
+        </section>
+
+        <section class="mw-flake-showcase__section" data-testid="flake-demo-stepper" aria-labelledby="flake-demo-stepper-title">
+            <h2 class="mw-flake-showcase__name" id="flake-demo-stepper-title">Stepper <flake:playwright-badge prop:tone="success">reactive</flake:playwright-badge></h2>
+            <p class="mw-flake-showcase__label" data-testid="flake-demo-label">
+                Press + and &minus;: this Flake opted into its own Magewire component, so every press is an update
+                request to the server. Another browser starts at 0 again.
+            </p>
+            <div class="mw-flake-showcase__stage">
+                <flake:playwright-stepper data-testid="flake-stepper" prop:label="Quantity" />
+            </div>
+        </section>
+
+        <section class="mw-flake-showcase__section" data-testid="flake-demo-modal" aria-labelledby="flake-demo-modal-title">
+            <h2 class="mw-flake-showcase__name" id="flake-demo-modal-title">Modal <flake:playwright-badge prop:tone="neutral">slots</flake:playwright-badge></h2>
+            <p class="mw-flake-showcase__label" data-testid="flake-demo-label">
+                Open the modal: its body is the default slot, its footer a named slot holding a button Flake that
+                closes it. Escape and the backdrop close it too.
+            </p>
+            <?php /* x-data: Alpine only binds the open button's listener inside a scope. */ ?>
+            <div class="mw-flake-showcase__stage" x-data>
+                <flake:playwright-button prop:variant="primary"
+                                         data-testid="flake-modal-open"
+                                         x-on:click="$dispatch('magewire-flake-modal-open', { name: 'showcase' })"
+                >Open modal</flake:playwright-button>
+
+                <flake:playwright-modal prop:name="showcase" prop:title="A modal Flake" data-testid="flake-modal">
+                    <div data-testid="flake-modal-body">
+                        <p>Everything between the tags is the default slot.</p>
+                        <p><flake:playwright-badge prop:tone="success">nested badge</flake:playwright-badge></p>
+                    </div>
+
+                    <slot:footer>
+                        <flake:playwright-button prop:variant="secondary"
+                                                 data-testid="flake-modal-close"
+                                                 x-on:click="open = false"
+                        >Close</flake:playwright-button>
+                    </slot:footer>
+                </flake:playwright-modal>
+            </div>
+        </section>
+
+        <section class="mw-flake-showcase__section" data-testid="flake-demo-tabs" aria-labelledby="flake-demo-tabs-title">
+            <h2 class="mw-flake-showcase__name" id="flake-demo-tabs-title">Tabs <flake:playwright-badge prop:tone="neutral">slots</flake:playwright-badge></h2>
+            <p class="mw-flake-showcase__label" data-testid="flake-demo-label">
+                Switch tabs: each panel is a named slot. The second one holds a badge Flake.
+            </p>
+            <div class="mw-flake-showcase__stage">
+                <flake:playwright-tabs :prop:tabs="['overview' => 'Overview', 'details' => 'Details']" data-testid="flake-tabs">
+                    <slot:overview>
+                        <p>The first tab's panel: the "overview" slot.</p>
+                    </slot:overview>
+
+                    <slot:details>
+                        <p>The second tab's panel: the "details" slot, with a nested Flake.</p>
+                        <flake:playwright-badge prop:tone="success" data-testid="flake-tabs-badge">Nested badge</flake:playwright-badge>
+                    </slot:details>
+                </flake:playwright-tabs>
+            </div>
+        </section>
+    </div>
+</main>

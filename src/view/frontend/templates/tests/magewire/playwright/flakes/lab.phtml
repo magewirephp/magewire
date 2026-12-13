@@ -1,0 +1,118 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\Magewire\Playwright\Flakes\Lab;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Lab $magewire */
+
+/*
+ * Flake Lab: the same world, four times over, inside one Magewire host. Each world nests stateless Flakes three cards
+ * deep, puts reactive Flakes inside tabs and inside a modal, binds a form Flake to the host with wire:model and mixes
+ * in plain Alpine. Every world has to keep its own state while the host re-renders around it.
+ */
+$variants = ['default', 'muted', 'accent', 'default'];
+$tones = ['success', 'neutral', 'warning', 'success'];
+$tabs = ['play' => 'Play', 'nest' => 'Nest', 'form' => 'Form'];
+?>
+<main class="mw-flake-lab" data-testid="flake-lab">
+    <header class="mw-flake-lab__hero">
+        <div>
+            <p class="mw-flake-lab__eyebrow">Magewire Flakes</p>
+            <h1 class="mw-flake-lab__title">Flake Lab</h1>
+            <p class="mw-flake-lab__intro">
+                Four worlds, each built from 18 Flakes: cards three levels deep, tabs with named slots, two reactive
+                steppers (one inside a modal), a form Flake bound to the host and plain Alpine. Change one world,
+                then re-render the host: every world keeps its own state.
+            </p>
+        </div>
+        <div class="mw-flake-lab__controls">
+            <flake:playwright-button prop:variant="secondary" data-testid="lab-rerender" wire:click="rerender">Re-render the host</flake:playwright-button>
+            <p class="mw-flake-lab__renders">Host renders: <output data-testid="lab-renders"><?= (int) $magewire->renders ?></output></p>
+        </div>
+    </header>
+
+    <div class="mw-flake-lab__worlds">
+        <?php foreach (Lab::WORLDS as $i => $world): ?>
+            <?php
+
+            $variant = $variants[$i];
+            $tone = $tones[$i];
+            $modal = 'lab-' . strtolower($world);
+            $open = "\$dispatch('magewire-flake-modal-open', { name: '" . $modal . "' })";
+            $name = (string) ( $magewire->names[$i] ?? '' );
+            ?>
+            <section class="mw-flake-lab__world" data-testid="lab-world" data-world="<?= (int) $i ?>" x-data>
+                <flake:playwright-card :prop:variant="$variant" :data-testid="'lab-card-' . $i">
+                    <slot:header>
+                        <div class="mw-flake-lab__world-head">
+                            <flake:playwright-heading prop:level="3"><?= $escaper->escapeHtml($world) ?></flake:playwright-heading>
+                            <flake:playwright-badge :prop:tone="$tone" data-testid="lab-world-badge">World <?= (int) $i + 1 ?></flake:playwright-badge>
+                        </div>
+                    </slot:header>
+
+                    <flake:playwright-tabs :prop:tabs="$tabs" data-testid="lab-tabs">
+                        <slot:play>
+                            <div class="mw-flake-lab__row">
+                                <flake:playwright-stepper :prop:label="$world . ' quantity'" data-testid="lab-stepper"/>
+                                <flake:playwright-button prop:variant="quiet"
+                                                         data-testid="lab-alpine"
+                                                         x-data="{ clicks: 0 }"
+                                                         x-on:click="clicks++"
+                                                         x-text="'Alpine clicks: ' + clicks"
+                                >Alpine clicks: 0</flake:playwright-button>
+                            </div>
+                        </slot:play>
+
+                        <slot:nest>
+                            <flake:playwright-card prop:variant="muted" data-testid="lab-depth-1">
+                                <flake:playwright-badge>depth 1</flake:playwright-badge>
+                                <flake:playwright-card prop:variant="accent" data-testid="lab-depth-2">
+                                    <flake:playwright-badge prop:tone="warning">depth 2</flake:playwright-badge>
+                                    <flake:playwright-card prop:variant="default" data-testid="lab-depth-3">
+                                        <slot:header>
+                                            <flake:playwright-heading prop:level="4" prop:tone="soft">Deepest card of <?= $escaper->escapeHtml($world) ?></flake:playwright-heading>
+                                        </slot:header>
+                                        <flake:playwright-badge prop:tone="success" data-testid="lab-depth-badge">depth 3</flake:playwright-badge>
+                                    </flake:playwright-card>
+                                </flake:playwright-card>
+                            </flake:playwright-card>
+                        </slot:nest>
+
+                        <slot:form>
+                            <flake:playwright-input :wire:model.live="'names.' . $i"
+                                                    :prop:label="'Name for ' . $world"
+                                                    prop:description="Sent to the host on every keystroke."
+                                                    data-testid="lab-input"
+                            />
+                            <p class="mw-flake-lab__echo" data-testid="lab-echo">Hello, <?= $escaper->escapeHtml($name !== '' ? $name : 'stranger') ?>!</p>
+                        </slot:form>
+                    </flake:playwright-tabs>
+
+                    <slot:footer>
+                        <flake:playwright-button prop:variant="primary" data-testid="lab-modal-open" :x-on:click="$open">Open the <?= $escaper->escapeHtml($world) ?> modal</flake:playwright-button>
+                    </slot:footer>
+                </flake:playwright-card>
+
+                <flake:playwright-modal :prop:name="$modal" :prop:title="$world . ' modal'" data-testid="lab-modal">
+                    <p>A reactive Flake, inside a modal Flake, inside a loop, inside a Magewire host.</p>
+                    <flake:playwright-stepper :prop:label="$world . ' modal quantity'" data-testid="lab-modal-stepper"/>
+                    <slot:footer>
+                        <flake:playwright-button data-testid="lab-modal-close" x-on:click="open = false">Close</flake:playwright-button>
+                    </slot:footer>
+                </flake:playwright-modal>
+            </section>
+        <?php endforeach ?>
+    </div>
+</main>

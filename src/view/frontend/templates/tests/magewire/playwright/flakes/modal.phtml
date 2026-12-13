@@ -1,0 +1,63 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\Model\View\ComponentAttributeBag;
+use Magewirephp\Magewire\Model\View\SlotSnapshot;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var SlotSnapshot $__slot */
+/** @var ComponentAttributeBag $__attributes */
+/** @var array<string, mixed> $__props */
+
+/*
+ * A dialog, opened and closed in the browser only (Alpine.js). Open it from anywhere with
+ * $dispatch('magewire-flake-modal-open', { name: '<name>' }); anything inside it closes it with open = false.
+ * The default slot is the body, the named "footer" slot its actions.
+ */
+$name = (string) ( $__props['name'] ?? 'modal' );
+$title = (string) ( $__props['title'] ?? '' );
+$titleId = 'mw-flake-modal-title-' . $block->getNameInLayout();
+// Single expressions only: they must also run on Alpine's CSP build, which has no statements.
+$matches = '$event.detail.name === ' . json_encode($name, JSON_HEX_APOS | JSON_HEX_QUOT);
+?>
+<div <?= /* @noEscape */ $__attributes->toHtml([
+    'class' => 'mw-flake-modal',
+    'role' => 'dialog',
+    'aria-modal' => 'true',
+    'aria-labelledby' => $title !== '' ? $titleId : null,
+    'x-data' => '{ open: false }',
+    'x-show' => 'open',
+    'x-on:magewire-flake-modal-open.window' => 'open = ' . $matches . ' ? true : open',
+    'x-on:magewire-flake-modal-close.window' => 'open = ' . $matches . ' ? false : open',
+    'x-on:keydown.escape.window' => 'open = false',
+    'style' => 'display: none'
+]) ?>>
+    <div class="mw-flake-modal__backdrop" x-on:click="open = false"></div>
+
+    <div class="mw-flake-modal__panel">
+        <?php if ($title !== ''): ?>
+            <h2 class="mw-flake-modal__title" id="<?= $escaper->escapeHtmlAttr($titleId) ?>"><?= $escaper->escapeHtml($title) ?></h2>
+        <?php endif ?>
+
+        <div class="mw-flake-modal__body">
+            <?= /* @noEscape */ $__slot ?>
+        </div>
+
+        <?php if ($__slot->has('footer')): ?>
+            <footer class="mw-flake-modal__footer">
+                <?= /* @noEscape */ $__slot('footer') ?>
+            </footer>
+        <?php endif ?>
+    </div>
+</div>

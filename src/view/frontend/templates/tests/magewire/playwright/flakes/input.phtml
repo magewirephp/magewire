@@ -1,0 +1,39 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\Model\View\ComponentAttributeBag;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ComponentAttributeBag $__attributes */
+/** @var array<string, mixed> $__props */
+
+/*
+ * A text field. Every attribute of the tag lands on the <input>, so wire:model binds it to the closest Magewire
+ * component, the one whose template holds the tag: the Flake itself keeps no state.
+ */
+$label = (string) ( $__props['label'] ?? '' );
+$description = (string) ( $__props['description'] ?? '' );
+$id = (string) ( $__attributes->get('id') ?? 'mw-flake-input-' . $block->getNameInLayout() );
+?>
+<div class="mw-flake-field">
+    <?php if ($label !== ''): ?>
+        <label class="mw-flake-field__label" for="<?= $escaper->escapeHtmlAttr($id) ?>"><?= $escaper->escapeHtml($label) ?></label>
+    <?php endif ?>
+
+    <input <?= /* @noEscape */ $__attributes->toHtml(['type' => 'text', 'id' => $id, 'class' => 'mw-flake-field__input']) ?>/>
+
+    <?php if ($description !== ''): ?>
+        <p class="mw-flake-field__description"><?= $escaper->escapeHtml($description) ?></p>
+    <?php endif ?>
+</div>

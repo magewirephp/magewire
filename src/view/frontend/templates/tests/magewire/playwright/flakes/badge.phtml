@@ -1,0 +1,29 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\Model\View\ComponentAttributeBag;
+use Magewirephp\Magewire\Model\View\Fragment\Component as FragmentComponent;
+use Magewirephp\Magewire\Model\View\SlotSnapshot;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var FragmentComponent $__component */
+/** @var SlotSnapshot $__slot */
+/** @var ComponentAttributeBag $__attributes */
+
+$tone = (string) $__component->prop('tone', 'neutral');
+$tone = in_array($tone, ['neutral', 'success', 'warning'], true) ? $tone : 'neutral';
+?>
+<span <?= /* @noEscape */ $__attributes->toHtml(['class' => 'mw-flake-badge mw-flake-badge--' . $tone]) ?>>
+    <?= /* @noEscape */ $__slot ?>
+</span>

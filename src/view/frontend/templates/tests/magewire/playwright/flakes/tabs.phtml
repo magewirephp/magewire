@@ -1,0 +1,63 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\Model\View\ComponentAttributeBag;
+use Magewirephp\Magewire\Model\View\SlotSnapshot;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var SlotSnapshot $__slot */
+/** @var ComponentAttributeBag $__attributes */
+/** @var array<string, mixed> $__props */
+
+/*
+ * ARIA tabs switched in the browser (Alpine.js). The "tabs" prop maps each named slot to its tab label:
+ * :prop:tabs="['overview' => 'Overview', 'details' => 'Details']" with <slot:overview> and <slot:details> inside.
+ */
+$tabs = array_filter((array) ( $__props['tabs'] ?? [] ), static fn (mixed $label, mixed $name): bool => is_string($name) && is_scalar($label), ARRAY_FILTER_USE_BOTH);
+$first = (string) array_key_first($tabs);
+$prefix = 'mw-flake-tabs-' . $block->getNameInLayout();
+$js = static fn (string $value): string => (string) json_encode($value, JSON_HEX_APOS | JSON_HEX_QUOT);
+?>
+<div <?= /* @noEscape */ $__attributes->toHtml(['class' => 'mw-flake-tabs', 'x-data' => '{ selected: ' . $js($first) . ' }']) ?>>
+    <div class="mw-flake-tabs__list" role="tablist">
+        <?php foreach ($tabs as $name => $label): ?>
+            <?php $selected = $name === $first ?>
+            <button type="button"
+                    class="mw-flake-tabs__tab"
+                    role="tab"
+                    id="<?= $escaper->escapeHtmlAttr($prefix . '-tab-' . $name) ?>"
+                    aria-controls="<?= $escaper->escapeHtmlAttr($prefix . '-panel-' . $name) ?>"
+                    aria-selected="<?= $selected ? 'true' : 'false' ?>"
+                    tabindex="<?= $selected ? '0' : '-1' ?>"
+                    x-on:click="selected = <?= $escaper->escapeHtmlAttr($js($name)) ?>"
+                    x-bind:aria-selected="selected === <?= $escaper->escapeHtmlAttr($js($name)) ?> ? 'true' : 'false'"
+                    x-bind:tabindex="selected === <?= $escaper->escapeHtmlAttr($js($name)) ?> ? 0 : -1"
+            >
+                <?= $escaper->escapeHtml((string) $label) ?>
+            </button>
+        <?php endforeach ?>
+    </div>
+
+    <?php foreach ($tabs as $name => $label): ?>
+        <div class="mw-flake-tabs__panel"
+             role="tabpanel"
+             id="<?= $escaper->escapeHtmlAttr($prefix . '-panel-' . $name) ?>"
+             aria-labelledby="<?= $escaper->escapeHtmlAttr($prefix . '-tab-' . $name) ?>"
+             x-show="selected === <?= $escaper->escapeHtmlAttr($js($name)) ?>"
+             <?php if ($name !== $first): ?>style="display: none"<?php endif ?>
+        >
+            <?= /* @noEscape */ $__slot($name) ?>
+        </div>
+    <?php endforeach ?>
+</div>
