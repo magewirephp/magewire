@@ -6,8 +6,11 @@ import { test, expect } from '@playwright/test';
 //
 // Category, product and checkout cases use Luma sample data (see README) and Hyvä Checkout; they skip where those
 // are missing. Pages are requested with a unique query string, so each render bypasses the full page cache.
+//
+// The CMS case uses the "enable-cookies" page Magento installs, not the home page: in developer mode the home page
+// carries Flakes (see flakes-showcase.spec.js), so it is a page with components there.
 
-const HOME = '/';
+const CMS_PAGE = '/enable-cookies';
 const CATEGORY = '/gear/bags.html';
 const PRODUCT = '/joust-duffle-bag.html';
 const ADDONS = '/magewire/playwright/addons';
@@ -81,7 +84,7 @@ async function visitPageWithoutComponents(page, path) {
 }
 
 test.describe('Magewire — pages without components', () => {
-    for (const [name, path] of [['CMS home', HOME], ['category', CATEGORY], ['product', PRODUCT]]) {
+    for (const [name, path] of [['CMS', CMS_PAGE], ['category', CATEGORY], ['product', PRODUCT]]) {
         test(`the ${name} page gets nothing from Magewire and Alpine.js still starts`, async ({ page }) => {
             const { html, errors } = await visitPageWithoutComponents(page, path);
 
@@ -112,7 +115,7 @@ test.describe('Magewire — pages without components', () => {
         expect(errors).toEqual([]);
     });
 
-    for (const [name, path] of [['category', CATEGORY], ['CMS home', HOME]]) {
+    for (const [name, path] of [['category', CATEGORY], ['CMS', CMS_PAGE]]) {
         test(`a ${name} page from the full page cache gets nothing from Magewire, like the uncached one`, async ({ playwright }) => {
             // A fresh context without cookies, as a first-time visitor whose request the page cache answers.
             const request = await playwright.request.newContext({ ignoreHTTPSErrors: true });
