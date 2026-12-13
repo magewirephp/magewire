@@ -29,6 +29,12 @@ use Magewirephp\Magewire\Mechanisms\HandleCompiling\Contracts\ViewCompilerInterf
  */
 abstract class AbstractTagCompiler implements ViewCompilerInterface
 {
+    /** Hash of the template being compiled, see nextId(). */
+    private string $source = '';
+
+    /** Tags compiled so far in the template being compiled. */
+    private int $tags = 0;
+
     /**
      * Atomic-quote attribute matcher shared by every tag-compiler middleware.
      *
@@ -111,6 +117,9 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
             return $value;
         }
 
+        $this->source = hash('sha256', $this->prefix() . "\0" . $value);
+        $this->tags = 0;
+
         $value = $this->compileSelfClosingTags($value);
         $value = $this->compileOpeningTags($value);
 
@@ -123,6 +132,26 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
      * distribute attributes, start buffering — and it's not a meaningful
      * extension point.
      */
+    /**
+     * The id of the next tag in the template being compiled.
+     *
+     * Deterministic: derived from the template source and the tag's position in it, so compiling the same template
+     * again (cleared views, a deploy, another node) gives the same ids. HTML rendered from an earlier compile, e.g. a
+     * page from the full page cache, keeps matching its components. Repeated renders of one tag (loops) are told apart
+     * at runtime by an occurrence suffix.
+     */
+    final protected function nextId(): string
+    {
+        $hash = hash('sha256', $this->source . "\0" . $this->tags++, true);
+        $id = '';
+
+        for ($i = 0; $i < 5; $i++) {
+            $id .= chr(65 + ( ord($hash[$i]) % 26 ));
+        }
+
+        return $id;
+    }
+
     final protected function preamble(string $var, string $attributes): string
     {
         return "<?php if (isset(\${$var})): ?>

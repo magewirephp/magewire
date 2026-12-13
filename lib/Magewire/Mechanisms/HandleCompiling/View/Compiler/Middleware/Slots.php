@@ -11,8 +11,6 @@ declare(strict_types=1);
 
 namespace Magewirephp\Magewire\Mechanisms\HandleCompiling\View\Compiler\Middleware;
 
-use Magewirephp\Magewire\Support\Random;
-
 /**
  * `<slot:name>` tag compiler.
  *
@@ -47,7 +45,7 @@ class Slots extends AbstractTagCompiler
     {
         $name = $matches['type'];
         $attributes = $this->parseParams($matches['attributes'] ?? '');
-        $var = 'slot' . ucfirst(strtolower($name)) . ucfirst(Random::alphabetical(5, true));
+        $var = 'slot' . ucfirst(strtolower($name)) . $this->nextId();
 
         return "@magewireSlot(target: '{$name}', variable: '{$var}')\n        " . $this->preamble($var, $attributes);
     }
