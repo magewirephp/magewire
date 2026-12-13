@@ -1,9 +1,17 @@
 <?php
 
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
 declare(strict_types=1);
 
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\Model\View\ComponentAttributeBag;
 use Magewirephp\Magewire\Model\View\Fragment\Component as FragmentComponent;
 use Magewirephp\Magewire\Model\View\SlotSnapshot;
 
@@ -11,10 +19,11 @@ use Magewirephp\Magewire\Model\View\SlotSnapshot;
 /** @var Escaper $escaper */
 /** @var FragmentComponent $__component */
 /** @var SlotSnapshot $__slot */
+/** @var ComponentAttributeBag $__attributes */
 
 $variant = (string) $__component->prop('variant', 'secondary');
 $variant = in_array($variant, ['primary', 'secondary', 'quiet'], true) ? $variant : 'secondary';
 ?>
-<button type="button" class="mw-flake-button mw-flake-button--<?= $escaper->escapeHtmlAttr($variant) ?>">
+<button <?= /* @noEscape */ $__attributes->toHtml(['type' => 'button', 'class' => 'mw-flake-button mw-flake-button--' . $variant]) ?>>
     <?= /* @noEscape */ $__slot ?>
 </button>

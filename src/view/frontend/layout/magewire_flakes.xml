@@ -46,6 +46,29 @@
                    template="Magewirephp_Magewire::tests/magewire/playwright/flakes/directives.phtml"
             />
 
+            <!-- Developer test page (/magewire/playwright/flakes) and home page Flakes, see flakes-showcase.spec.js. -->
+            <block name="playwright-input"
+                   template="Magewirephp_Magewire::tests/magewire/playwright/flakes/input.phtml"
+            />
+
+            <block name="playwright-modal"
+                   template="Magewirephp_Magewire::tests/magewire/playwright/flakes/modal.phtml"
+            />
+
+            <block name="playwright-tabs"
+                   template="Magewirephp_Magewire::tests/magewire/playwright/flakes/tabs.phtml"
+            />
+
+            <block name="playwright-stepper"
+                   template="Magewirephp_Magewire::tests/magewire/playwright/flakes/stepper.phtml"
+            >
+                <arguments>
+                    <argument name="magewire" xsi:type="object" shared="false">
+                        Magewirephp\Magewire\Magewire\Playwright\Flakes\Stepper
+                    </argument>
+                </arguments>
+            </block>
+
             <block name="playwright-counter"
                    template="Magewirephp_Magewire::tests/magewire/playwright/flakes/counter.phtml"
             >

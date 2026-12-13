@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
 
-const PATH = '/magewire/playwright/flakes';
+const PATH = '/magewire/playwright/flakegallery';
 
-test.describe('Magewire Playwright — Flakes', () => {
+test.describe('Magewire Playwright — Flake gallery', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto(PATH);
     });
 
     test('renders nested, slotted, and repeated Flakes', async ({ page }) => {
-        await expect(page).toHaveTitle('Magewire / Playwright / Flakes');
+        await expect(page).toHaveTitle('Magewire / Playwright / Flake Gallery');
         await expect(page.getByTestId('flake-gallery')).toBeVisible();
 
         const profileCard = page.getByTestId('profile-card');

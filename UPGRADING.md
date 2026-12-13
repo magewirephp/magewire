@@ -126,6 +126,8 @@ Raw PHP in PHTML still works. Raw `<script>` tags are discouraged — use `$mage
 - `LivewireManager` → `MagewireManager`.
 - v1's bespoke runtime, hydration, and update flow are gone — replaced by Livewire-style snapshots (data + memo + checksum).
 - Synthesizers replace ad-hoc property casting. Built-ins: `DataObjectSynth`, `ArraySynth`, `EnumSynth`, `FloatSynth`, `IntSynth`, `StdClassSynth`.
+- The experimental `<flux:*>` tags, their `magewire_flux` layout handle and `flux` resolver are removed. Use Flakes
+  (`<flake:*>` tags, defined in the `magewire_flakes` layout handle) instead.
 
 ### Nothing renders on pages without components
 

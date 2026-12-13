@@ -1,0 +1,33 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\Magewire\Playwright\Flakes\Stepper;
+use Magewirephp\Magewire\Model\View\ComponentAttributeBag;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Stepper $magewire */
+/** @var ComponentAttributeBag $__attributes */
+/** @var array<string, mixed> $__props */
+
+/*
+ * A reactive Flake: its layout definition binds a Magewire component, so it has its own wire:id and snapshot and
+ * round-trips to the server on its own. Its tag attributes and props come back on every update (snapshot memo).
+ */
+$label = (string) ( $__props['label'] ?? 'Quantity' );
+?>
+<div <?= /* @noEscape */ $__attributes->toHtml(['class' => 'mw-flake-stepper', 'role' => 'group', 'aria-label' => $label]) ?>>
+    <button type="button" class="mw-flake-stepper__button" wire:click="decrease" aria-label="Decrease">&minus;</button>
+    <output class="mw-flake-stepper__value"><?= (int) $magewire->value ?></output>
+    <button type="button" class="mw-flake-stepper__button" wire:click="increase" aria-label="Increase">+</button>
+</div>

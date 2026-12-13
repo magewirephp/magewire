@@ -1,0 +1,29 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+
+/*
+ * Developer mode only: two Flakes on the home page, a page the full page cache stores, placed with nothing more than
+ * their tags.
+ */
+?>
+<section class="mw-flake-home" aria-label="Magewire Flakes">
+    <p class="mw-flake-home__title">
+        <flake:playwright-badge prop:tone="success" data-testid="flake-home-badge">Flakes</flake:playwright-badge>
+        Magewire Flakes on the home page (developer mode only).
+    </p>
+    <flake:playwright-stepper data-testid="flake-home-stepper" prop:label="Home page quantity" />
+</section>

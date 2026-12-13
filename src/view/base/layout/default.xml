@@ -36,6 +36,10 @@
                     <!-- Intended to hold custom Alpine JS code that must render
                          before any Magewire-related Alpine JS code. -->
                     <container name="magewire.alpinejs">
+                        <!-- Lets expressions use a bare "event", as in Alpine's regular build (themes rely on it). -->
+                        <block name="magewire.alpinejs.event-scope"
+                               template="Magewirephp_Magewire::js/alpinejs/event-scope.phtml"
+                        />
                         <!-- Magewire (global functions) -->
                         <block name="magewire.alpinejs.magewire"
                                template="Magewirephp_Magewire::js/alpinejs/magewire.phtml"

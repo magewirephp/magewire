@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd"
+>
+    <!-- Developer mode only: Flakes on the home page (see tests/Playwright/tests/flakes-showcase.spec.js). -->
+    <event name="layout_load_before">
+        <observer name="MagewirephpMagewirePlaywrightAddHomePageFlakes"
+                  instance="Magewirephp\Magewire\Observer\Playwright\AddHomePageFlakes"
+        />
+    </event>
+</config>

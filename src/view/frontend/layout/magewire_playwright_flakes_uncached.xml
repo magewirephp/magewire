@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd"
+>
+    <body>
+        <!-- One non-cacheable block keeps the whole page out of the full page cache. -->
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Text"
+                   name="magewire.playwright.flakes.uncached"
+                   before="magewire.playwright.flakes"
+                   cacheable="false"
+            >
+                <arguments>
+                    <argument name="text" xsi:type="string"><![CDATA[<p class="mw-flake-showcase__notice" data-testid="flake-uncached-notice">This copy of the page is never stored in the full page cache.</p>]]></argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

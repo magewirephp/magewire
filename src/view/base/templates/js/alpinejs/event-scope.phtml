@@ -1,0 +1,41 @@
+<?php
+
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\ViewModel\Magewire as MagewireViewModel;
+
+/** @var Template $block */
+/** @var MagewireViewModel $magewireViewModel */
+
+$magewireViewModel = $block->getData('view_model');
+$magewireFragment = $magewireViewModel->utils()->fragment();
+
+/**
+ * Alpine JS - bare "event" in expressions
+ *
+ * Magewire ships Alpine's CSP build, whose expression evaluator only knows the variables in scope. Alpine's regular
+ * build also resolves a bare "event" (window.event, the event being handled), and themes rely on it, e.g. Hyvä's
+ * header: @private-content-loaded.window="getData(event.detail.data)". Without this, such a handler throws
+ * "Undefined variable: event" on every page Magewire runs on. The root scope added here comes last, so a component's
+ * own "event" property still wins.
+ */
+?>
+<?php $script = $magewireFragment->make()->script()->start() ?>
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.addScopeToNode(document.documentElement, {
+            get event() {
+                return window.event;
+            }
+        });
+    }, { once: true });
+</script>
+<?php $script->end() ?>

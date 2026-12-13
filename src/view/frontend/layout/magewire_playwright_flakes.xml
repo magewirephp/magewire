@@ -11,16 +11,32 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd"
       layout="1column"
 >
+    <head>
+        <css src="Magewirephp_Magewire::css/playwright/flakes.css"/>
+    </head>
+
     <body>
+        <referenceBlock name="page.main.title" remove="true"/>
+
         <referenceContainer name="content">
-            <block name="magewire.playwright.flakes.gallery"
-                   template="Magewirephp_Magewire::tests/magewire/playwright/flakes/gallery.phtml"
+            <!-- An ordinary block: "magewire:compile" compiles its <flake:...> tags without making it a component. -->
+            <block name="magewire.playwright.flakes"
+                   template="Magewirephp_Magewire::tests/magewire/playwright/flakes/showcase.phtml"
             >
                 <arguments>
-                    <argument name="magewire" xsi:type="object" shared="false">
-                        Magewirephp\Magewire\Magewire\Playwright\Flakes\Gallery
-                    </argument>
+                    <argument name="magewire:compile" xsi:type="boolean">true</argument>
                 </arguments>
+
+                <block name="magewire.playwright.flakes.input-host"
+                       as="input-host"
+                       template="Magewirephp_Magewire::tests/magewire/playwright/flakes/input-host.phtml"
+                >
+                    <arguments>
+                        <argument name="magewire" xsi:type="object" shared="false">
+                            Magewirephp\Magewire\Magewire\Playwright\Flakes\InputHost
+                        </argument>
+                    </arguments>
+                </block>
             </block>
         </referenceContainer>
     </body>

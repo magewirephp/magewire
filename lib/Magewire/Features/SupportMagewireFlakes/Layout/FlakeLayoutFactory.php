@@ -32,7 +32,12 @@ class FlakeLayoutFactory
      */
     public function create(FlakeNamespaceInterface $namespace): LayoutInterface
     {
-        $layout = $this->layoutManager->factory()->create();
+        /*
+         * Not cacheable: the page cache plugins act on every layout that generates its elements. A cacheable flake
+         * layout would mark the response public (also on a page that holds a non-cacheable block) and depersonalize
+         * the session halfway through rendering the page. Whether a page is cached is up to the page layout only.
+         */
+        $layout = $this->layoutManager->factory()->create(['cacheable' => false]);
         $layout = $this->layoutManager->decorator()->decorateForPagelessBlockFetching($layout);
         $layout->getUpdate()->addHandle($namespace->handles());
 

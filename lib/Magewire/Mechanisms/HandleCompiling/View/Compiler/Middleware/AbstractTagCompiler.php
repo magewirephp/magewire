@@ -162,7 +162,7 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
      */
     protected function parseParams(string $params): string
     {
-        preg_match_all('/(?<key>[\w:.@%-]+)\s*=\s*(?<value>"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|[^\s>]+)/ms', $params, $matches);
+        preg_match_all('/(?<key>[\w:.@%-]+)(?:\s*=\s*(?<value>"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|[^\s>]+))?/ms', $params, $matches);
 
         $bags = [
             'attributes' => [],
@@ -171,7 +171,9 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
         ];
 
         foreach ($matches['key'] as $i => $key) {
-            $value = $this->stripQuotes($matches['value'][$i]);
+            $value = $this->stripQuotes($matches['value'][$i] ?? '');
+            // A valueless attribute (e.g. x-cloak or disabled) is a boolean flag.
+            $valueless = ( $matches['value'][$i] ?? '' ) === '';
 
             // Outer prefix — emission mode.
             $mode = 'literal';
@@ -194,9 +196,10 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
             }
 
             // Emit value per mode.
-            $emission = match ($mode) {
-                'bound' => $value,
-                'escaped' => $this->phpString(htmlspecialchars($value, ENT_QUOTES, 'UTF-8')),
+            $emission = match (true) {
+                $valueless => 'true',
+                $mode === 'bound' => $value,
+                $mode === 'escaped' => $this->phpString(htmlspecialchars($value, ENT_QUOTES, 'UTF-8')),
                 default => $this->phpString($value)
             };
 
@@ -213,7 +216,8 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
 
     protected function phpString(string $value): string
     {
-        return '"' . addcslashes($value, "\"\\") . '"';
+        // Escape "$" too: a literal such as x-on:click="$dispatch('open')" must not interpolate a PHP variable.
+        return '"' . addcslashes($value, "\"\\$") . '"';
     }
 
     private function compileOpeningTags(string $value): string
