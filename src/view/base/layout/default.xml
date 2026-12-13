@@ -190,7 +190,7 @@
                 <block name="magewire.directives.mage-notify"
                        template="Magewirephp_Magewire::js/magewire/directives/mage-notify.phtml"
                 />
-                <!-- The primary defense mechanism to mitigate an excessive influx of XHR requests. -->
+                <!-- The primary defense mechanism against a burst of excessive XHR requests. -->
                 <block name="magewire.directives.mage-throttle"
                        template="Magewirephp_Magewire::js/magewire/directives/mage-throttle.phtml"
                 />

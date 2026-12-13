@@ -593,7 +593,7 @@
             <argument name="types" xsi:type="array">
                 <!-- <?php $random = $__magewire->utils()->fragment()->make('flake')->start()... -->
                 <item name="flake" xsi:type="string">
-                    Magewirephp\Magewire\Features\SupportMagewireFlakes\View\Fragment\FlakeFragment
+                    Magewirephp\Magewire\Features\SupportMagewireFlakes\View\Fragment\Component\Flake
                 </item>
             </argument>
         </arguments>

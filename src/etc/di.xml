@@ -56,7 +56,6 @@
     <type name="Magewirephp\Magewire\Support\Pipeline" shared="false"/>
     <type name="Magewirephp\Magewire\Support\DataCollection\Filter" shared="false"/>
     <type name="Magewirephp\Magewire\Support\DataCollection\Filter\DataCollectionFilter" shared="false"/>
-    <type name="Magewirephp\Magewire\Support\Html\Element\Attributes" shared="false"/>
 
     <!-- Console Commands -->
     <type name="Magento\Framework\Console\CommandListInterface">
