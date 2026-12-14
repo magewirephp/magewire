@@ -6182,9 +6182,6 @@ ${expression ? 'Expression: "' + expression + '"\n\n' : ""}`, el);
       function warnMissingPluginDirective(name, directiveName, slug) {
         directive2(directiveName, (el) => warn(`You can't use [x-${directiveName}] without first installing the "${name}" plugin here: https://alpinejs.dev/plugins/${slug}`, el));
       }
-      directive2("html", (el, { expression }) => {
-        handleError(new Error("Using the x-html directive is prohibited in the CSP build"), el);
-      });
       alpine_default.setEvaluator(cspEvaluator);
       alpine_default.setRawEvaluator(cspRawEvaluator);
       alpine_default.setReactivityEngine({

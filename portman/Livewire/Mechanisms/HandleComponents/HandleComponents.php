@@ -273,9 +273,12 @@ class HandleComponents extends \Livewire\Mechanisms\HandleComponents\HandleCompo
     {
         static::$renderStack[] = $component;
 
-        return tap($callback(), function () {
+        // Pop it even when rendering throws, so a failed render doesn't leave it on the stack.
+        try {
+            return $callback();
+        } finally {
             array_pop(static::$renderStack);
-        });
+        }
     }
 
     protected function hydrateForUpdate($raw, $path, $value, $context)

@@ -298,9 +298,12 @@ class HandleComponents extends Mechanism
     protected function trackInRenderStack($component, $callback)
     {
         static::$renderStack[] = $component;
-        return tap($callback(), function () {
+        // Pop it even when rendering throws, so a failed render doesn't leave it on the stack.
+        try {
+            return $callback();
+        } finally {
             array_pop(static::$renderStack);
-        });
+        }
     }
     protected function updateProperties($component, $updates, $data, $context)
     {
