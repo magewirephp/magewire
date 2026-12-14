@@ -147,6 +147,8 @@ class HandleComponents extends \Livewire\Mechanisms\HandleComponents\HandleCompo
             throw new InvalidArgumentException('Argument $block can not be of type null.');
         }
 
+        $this->ensureUpdateStructureIsValid($snapshot, $calls);
+
         $data = $snapshot['data'];
         $memo = $snapshot['memo'];
 
@@ -204,6 +206,34 @@ class HandleComponents extends \Livewire\Mechanisms\HandleComponents\HandleCompo
 
             return [$snapshot, $context->effects];
         };
+    }
+
+    /**
+     * Rejects a malformed snapshot or call before anything gets hydrated.
+     *
+     * @throws CorruptComponentPayloadException
+     */
+    protected function ensureUpdateStructureIsValid($snapshot, $calls): void
+    {
+        if (! is_array($snapshot)
+            || ! is_array($snapshot['data'] ?? null)
+            || ! is_array($snapshot['memo'] ?? null)
+            || ! is_string($snapshot['checksum'] ?? null)
+            || ! is_string($snapshot['memo']['id'] ?? null)
+            || ! is_scalar($snapshot['memo']['name'] ?? null)
+            || ! is_array($calls)
+        ) {
+            throw new CorruptComponentPayloadException();
+        }
+
+        foreach ($calls as $call) {
+            if (! is_array($call)
+                || ! is_string($call['method'] ?? null)
+                || ! is_array($call['params'] ?? null)
+            ) {
+                throw new CorruptComponentPayloadException();
+            }
+        }
     }
 
     protected function render($component, $default = null, string|null $html = null)
