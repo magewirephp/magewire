@@ -28,7 +28,8 @@
         "captainhook/captainhook": "^5.25",
         "captainhook/hook-installer": "^1.0",
         "laminas/laminas-http": "2.21.2",
-        "composer/class-map-generator": "1.9.0"
+        "composer/class-map-generator": "1.9.0",
+        "laminas/laminas-filter": "2.42.0"
     },
     "support": {
         "issues": "https://github.com/magewirephp/magewire/discussions",
