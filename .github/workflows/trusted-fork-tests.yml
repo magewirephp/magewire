@@ -2,13 +2,12 @@ name: 'Trusted fork tests'
 
 # Fork pull_request workflows intentionally receive no repository secrets. This
 # privileged broker makes an exact fork revision reachable through an internal
-# CI ref, but dispatches the trusted workflow definition from the PR's base
-# branch (main or 3.8) and never executes contributor code itself. The private
-# Playwright job is released only after approval through the trusted-fork-tests
-# environment.
+# CI ref, but dispatches the trusted workflow definition from main and never
+# executes contributor code itself. The private Playwright job is released only
+# after approval through the trusted-fork-tests environment.
 on:
   pull_request_target:
-    branches: [main, '3.8']
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, closed]
 
 permissions: {}
@@ -38,19 +37,6 @@ jobs:
 
             if (pull.state !== 'open' || !pull.head.repo) {
               core.setFailed('The pull request must be open and its head repository must be available.');
-              return;
-            }
-
-            // Dispatch only on a release branch, taken from the event (which the
-            // branch filter checked), never from the live PR: a fork author can
-            // retarget the base afterwards to make another branch's tests.yml run.
-            const baseRef = context.payload.pull_request.base.ref;
-            if (!['main', '3.8'].includes(baseRef)) {
-              core.setFailed(`Refusing privileged tests for base branch ${baseRef}.`);
-              return;
-            }
-            if (pull.base.ref !== baseRef) {
-              core.setFailed(`The pull request's base changed from ${baseRef} to ${pull.base.ref}; refusing privileged tests.`);
               return;
             }
 
@@ -165,14 +151,14 @@ jobs:
               await github.rest.actions.createWorkflowDispatch({
                 ...context.repo,
                 workflow_id: 'tests.yml',
-                ref: baseRef,
+                ref: 'main',
                 inputs: {
                   checkout_ref: pull.head.sha,
                   trusted_pr_number: String(pull.number),
                 },
               });
 
-              const runsUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/workflows/tests.yml?query=${encodeURIComponent(`branch:${baseRef} event:workflow_dispatch`)}`;
+              const runsUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/workflows/tests.yml?query=${encodeURIComponent('branch:main event:workflow_dispatch')}`;
               await setStatus([
                 '### Trusted fork tests',
                 '',
@@ -183,7 +169,7 @@ jobs:
                 `[Review and follow the workflow run](${runsUrl})`,
               ]);
 
-              core.notice(`Dispatched the ${baseRef} Tests workflow for PR #${pull.number} at ${pull.head.sha}.`);
+              core.notice(`Dispatched the main Tests workflow for PR #${pull.number} at ${pull.head.sha}.`);
             } catch (error) {
               await setStatus([
                 '### Trusted fork tests',

@@ -1,42 +1,83 @@
 name: 'Backport'
 
-# Label a pull request into main with "backport 3.8" (before or after it merges)
-# and this opens a pull request that cherry-picks it onto the 3.8 branch, with
-# the same conventional title so release-please picks it up there too.
+# Label a pull request into main with "backport 3.8" before it merges, and once
+# it lands on main this opens a pull request that cherry-picks it onto the 3.8
+# branch, with the same conventional title so release-please picks it up there.
 #
-# Runs on pull_request_target so it can push the cherry-pick branch for fork PRs
-# too. It never runs the pull request's code: it only cherry-picks its merged
-# commit.
+# Added the label after merging? Run this workflow by hand (Actions > Backport >
+# Run workflow) with the pull request's number.
+#
+# Runs on push and workflow_dispatch only, so it never runs code from a pull
+# request: it cherry-picks a commit that is already on main.
 on:
-  pull_request_target:
+  push:
     branches:
       - main
-    types: [closed, labeled]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: 'Number of the merged pull request into main to backport.'
+        required: true
+        type: number
 
 permissions:
   contents: write
   pull-requests: write
 
 concurrency:
-  group: backport-${{ github.event.pull_request.number }}
+  group: backport-${{ inputs.pull_request || github.sha }}
   cancel-in-progress: false
 
 jobs:
   backport:
     name: 'Backport pull request'
     runs-on: ubuntu-latest
-    if: >-
-      github.event.pull_request.merged &&
-      contains(github.event.pull_request.labels.*.name, 'backport 3.8') &&
-      (github.event.action == 'closed' || github.event.label.name == 'backport 3.8')
     steps:
-      - uses: actions/checkout@v6
+      - name: Find the merged pull request
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ inputs.pull_request }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$PULL_REQUEST" ]; then
+            pull=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PULL_REQUEST}")
+          else
+            pull=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0] // empty')
+          fi
+
+          if [ -z "$pull" ]; then
+            echo "No merged pull request into main for ${SHA}."
+            exit 0
+          fi
+
+          number=$(jq -r '.number' <<< "$pull")
+          merged=$(jq -r '.merged_at != null and .base.ref == "main"' <<< "$pull")
+          labeled=$(jq -r '[.labels[].name] | index("backport 3.8") != null' <<< "$pull")
+
+          if [ "$merged" != "true" ]; then
+            echo "::error::#${number} is not a merged pull request into main."
+            exit 1
+          fi
+
+          if [ "$labeled" != "true" ]; then
+            echo "#${number} has no \"backport 3.8\" label; nothing to backport."
+            exit 0
+          fi
+
+          echo "number=${number}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.source.outputs.number != ''
 
       - name: Create backport pull request
+        if: steps.source.outputs.number != ''
         uses: korthout/backport-action@v5
         with:
           # A personal token, so CI runs on the backport pull request.
           github_token: ${{ secrets.MY_TOKEN }}
+          source_pr_number: ${{ steps.source.outputs.number }}
           label_pattern: '^backport ([^ ]+)$'
           pull_title: '${pull_title}'
           pull_description: |-
