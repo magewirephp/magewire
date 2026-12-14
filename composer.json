@@ -26,7 +26,9 @@
         "magewirephp/portman": "^0.5.10",
         "ramsey/conventional-commits": "^1.6",
         "captainhook/captainhook": "^5.25",
-        "captainhook/hook-installer": "^1.0"
+        "captainhook/hook-installer": "^1.0",
+        "laminas/laminas-http": "2.21.2",
+        "composer/class-map-generator": "1.9.0"
     },
     "support": {
         "issues": "https://github.com/magewirephp/magewire/discussions",
