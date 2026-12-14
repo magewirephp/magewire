@@ -187,8 +187,9 @@ Manual release steps should never be needed. If release-please misbehaves, open 
 
 ### Backporting to 3.8 (maintainers)
 
-1. Add the `backport 3.8` label to a pull request into `main`, before or after it merges.
-2. Once it's merged, the Backport workflow opens a pull request into `3.8` that cherry-picks its squashed commit, with the same Conventional Commit title.
+1. Add the `backport 3.8` label to a pull request into `main` before it merges.
+2. Once it lands on `main`, the Backport workflow opens a pull request into `3.8` that cherry-picks its squashed commit, with the same Conventional Commit title.
+   Added the label after merging? Run the workflow by hand: Actions → Backport → Run workflow, with the pull request's number.
 3. Review and merge that pull request like any other. If the cherry-pick conflicts, the workflow comments on the original pull request instead; backport it by hand by branching from `3.8`, running `git cherry-pick -x <sha>`, and opening a pull request into `3.8` with the original title.
 
 ## License
