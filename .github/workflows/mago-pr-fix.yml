@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - '3.8'
 
 permissions:
   contents: write
