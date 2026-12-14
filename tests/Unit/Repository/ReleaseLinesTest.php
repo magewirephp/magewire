@@ -150,7 +150,6 @@ class ReleaseLinesTest extends TestCase
             'portman pull requests' => ['portman.yml', 'pull_request'],
             'tests pushes' => ['tests.yml', 'push'],
             'tests pull requests' => ['tests.yml', 'pull_request'],
-            'trusted fork tests' => ['trusted-fork-tests.yml', 'pull_request_target'],
         ];
     }
 
@@ -163,47 +162,6 @@ class ReleaseLinesTest extends TestCase
         $this->assertContains(self::MAINTENANCE_BRANCH, $branches);
     }
 
-    private function trustedForkDispatchStep(): array
-    {
-        foreach ($this->steps($this->workflow('trusted-fork-tests.yml')) as $entry) {
-            if (str_contains((string) ($entry['step']['with']['script'] ?? ''), 'createWorkflowDispatch')) {
-                return $entry['step'];
-            }
-        }
-
-        $this->fail('trusted-fork-tests.yml no longer dispatches the Tests workflow.');
-    }
-
-    public function test_trusted_fork_tests_dispatch_the_tests_workflow_on_the_pull_requests_base_branch(): void
-    {
-        $step = $this->trustedForkDispatchStep();
-        $script = (string) $step['with']['script'];
-
-        $this->assertMatchesRegularExpression('/createWorkflowDispatch\(\{(.*?)\}\)/s', $script);
-        preg_match('/createWorkflowDispatch\(\{(.*?)\}\)/s', $script, $call);
-
-        // The script already has a `ref` variable (the ci/pr-N ref), so the dispatch names its ref explicitly.
-        $this->assertSame(1, preg_match('/\bref\s*:\s*([^,\n]+)/', $call[1], $ref), 'The dispatch passes no explicit ref.');
-        $value = trim($ref[1]);
-        $isLiteral = (bool) preg_match('/^([\'"])[^\'"]*\1$/', $value)
-            || (str_starts_with($value, '`') && ! str_contains($value, '${'));
-
-        $this->assertFalse($isLiteral, sprintf('Tests are dispatched on the fixed ref %s instead of the base branch.', $value));
-
-        $this->assertMatchesRegularExpression(
-            '/base\.ref|base_ref/',
-            $script . json_encode($step['env'] ?? []),
-            'The dispatch ref must come from the pull request\'s base branch.'
-        );
-    }
-
-    public function test_trusted_fork_tests_link_to_the_runs_on_the_pull_requests_base_branch(): void
-    {
-        $script = (string) $this->trustedForkDispatchStep()['with']['script'];
-
-        $this->assertFalse(str_contains($script, 'branch:main'), 'The runs link still filters on main.');
-    }
-
     // Backports from main to 3.8.
 
     private function backportStep(): array
@@ -211,32 +169,35 @@ class ReleaseLinesTest extends TestCase
         return $this->stepUsing($this->workflow('backport.yml'), 'korthout/backport-action');
     }
 
-    /** Conditions that guard the backport step: its job's if and its own if. */
-    private function backportConditions(): string
+    /** Everything the backport job runs and checks (steps, ifs, scripts), without YAML comments. */
+    private function backportJob(): string
     {
         $workflow = $this->workflow('backport.yml');
-        $entry = $this->backportStep();
 
-        return ($workflow['jobs'][$entry['job']]['if'] ?? '') . "\n" . ($entry['step']['if'] ?? '');
+        return (string) json_encode($workflow['jobs'][$this->backportStep()['job']], JSON_UNESCAPED_SLASHES);
     }
 
-    public function test_backport_runs_when_a_pull_request_into_main_is_closed_or_labeled(): void
+    public function test_backport_runs_after_a_merge_into_main_and_on_demand(): void
     {
-        $trigger = $this->workflow('backport.yml')['on']['pull_request_target'] ?? null;
-        $this->assertIsArray($trigger, 'backport.yml must run on pull_request_target.');
+        $triggers = $this->workflow('backport.yml')['on'];
 
-        $types = array_map('strval', (array) ($trigger['types'] ?? []));
-        $this->assertContains('closed', $types);
-        $this->assertContains('labeled', $types, 'Labeling a PR after it merged must also backport it.');
+        // A merge lands on main as a push; a label added after the merge needs a manual run.
+        $this->assertContains('main', $this->branchFilter($this->workflow('backport.yml'), 'push'));
+        $this->assertArrayHasKey('workflow_dispatch', $triggers);
+        $this->assertNotEmpty($triggers['workflow_dispatch']['inputs'] ?? [], 'A manual run must say which pull request to backport.');
+    }
 
-        if (isset($trigger['branches'])) {
-            $this->assertContains('main', array_map('strval', (array) $trigger['branches']));
-        }
+    public function test_backport_cherry_picks_the_pull_request_it_looked_up(): void
+    {
+        $source = trim((string) ($this->backportStep()['step']['with']['source_pr_number'] ?? ''));
+
+        // Outside pull request events, korthout/backport-action needs the source pull request number.
+        $this->assertMatchesRegularExpression('/^\$\{\{.+\}\}$/s', $source, 'source_pr_number must come from the pushed commit or the manual run.');
     }
 
     public function test_backport_only_runs_for_merged_pull_requests(): void
     {
-        $this->assertStringContainsString('github.event.pull_request.merged', $this->backportConditions());
+        $this->assertMatchesRegularExpression('/merged/', $this->backportJob(), 'The backport job must check that the pull request was merged.');
     }
 
     public function test_backport_label_targets_the_maintenance_branch(): void
@@ -245,7 +206,7 @@ class ReleaseLinesTest extends TestCase
         $targets = array_filter(array_map('trim', preg_split('/[\s,]+/', (string) ($with['target_branches'] ?? '')) ?: []));
 
         if (in_array(self::MAINTENANCE_BRANCH, $targets, true)) {
-            $this->assertStringContainsString(self::BACKPORT_LABEL, $this->backportConditions(), 'A fixed 3.8 target must only run for PRs labeled "backport 3.8".');
+            $this->assertStringContainsString(self::BACKPORT_LABEL, $this->backportJob(), 'A fixed 3.8 target must only run for PRs labeled "backport 3.8".');
 
             return;
         }
@@ -459,7 +420,6 @@ class ReleaseLinesTest extends TestCase
             'mago-pr-fix.yml' => '.github/workflows/mago-pr-fix.yml',
             'portman.yml' => '.github/workflows/portman.yml',
             'tests.yml' => '.github/workflows/tests.yml',
-            'trusted-fork-tests.yml' => '.github/workflows/trusted-fork-tests.yml',
             'backport.yml' => '.github/workflows/backport.yml',
         ]);
     }
@@ -471,6 +431,13 @@ class ReleaseLinesTest extends TestCase
 
         $this->assertArrayHasKey('on', $workflow);
         $this->assertNotEmpty($workflow['jobs'] ?? []);
+    }
+
+    #[DataProvider('changedYamlFiles')]
+    public function test_changed_workflows_do_not_use_pull_request_target(string $file): void
+    {
+        // The owner doesn't want pull_request_target used at all.
+        $this->assertArrayNotHasKey('pull_request_target', (array) $this->yaml($file)['on']);
     }
 
     public static function changedJsonFiles(): array
