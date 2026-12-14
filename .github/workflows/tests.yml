@@ -23,6 +23,7 @@ on:
   push:
     branches:
       - main
+      - '3.8'
     paths:
       - 'src/**'
       - 'lib/**'
@@ -37,6 +38,7 @@ on:
   pull_request:
     branches:
       - main
+      - '3.8'
     paths:
       - 'src/**'
       - 'lib/**'
