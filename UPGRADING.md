@@ -59,6 +59,11 @@ Legacy browser events sent through `dispatchBrowserEvent()` are delivered by
 which preserves Magewire 1's `event.detail` payload shape. Magewire 3.8.0 and later need
 `magewirephp/magewire-hyva-theme` 3.1.3 or later for this; older theme releases don't deliver these events.
 
+Events of `emitUp()` and `emitToRefreshUp()` are queued in the same way (`getAncestorEvents()`), and
+`magewirephp/magewire-hyva-theme` delivers them to the ancestors of the component only, as Magewire 1 did:
+`emitToRefreshUp()` re-renders every ancestor, with or without a `$refresh` listener. They no longer go through
+`dispatch()`, which reaches every component listening to the event.
+
 ## Breaking changes you will hit first
 
 ### Browser-callable component methods
