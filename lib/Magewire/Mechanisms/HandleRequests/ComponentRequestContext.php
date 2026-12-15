@@ -27,6 +27,14 @@ class ComponentRequestContext
     ) {
     }
 
+    /**
+     * Whether the updates and calls given to the constructor are arrays.
+     */
+    public function isWellFormed(): bool
+    {
+        return is_array($this->calls) && is_array($this->updates);
+    }
+
     public function setCalls(array $calls): self
     {
         $this->calls = $calls;

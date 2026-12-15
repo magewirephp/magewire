@@ -7,6 +7,7 @@ use Magewirephp\Magewire\Attributes\Lazy;
 use Magewirephp\Magewire\Drawer\Utils;
 use Magewirephp\Magewire\Exceptions\MethodNotFoundException;
 use Magewirephp\Magewire\Features\SupportLifecycleHooks\SupportLifecycleHooks;
+use Magewirephp\Magewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
 use Magewirephp\Magewire\Mechanisms\ResolveComponents\Management\LayoutManager;
 use Magewirephp\Magewire\Support\Factory;
 
@@ -80,11 +81,16 @@ class SupportLazyLoading extends \Livewire\Features\SupportLazyLoading\SupportLa
      */
     public function dehydrate($context)
     {
+        $this->ensureLoadedUnlessLoading();
+
         if ($this->storeGet('isLazyLoadMounting') === true) {
             $context->addMemo('lazyLoaded', false);
             $context->addMemo('lazyIsolated', $this->storeGet('isLazyIsolated'));
             $context->addMemo('lazyMode', $this->storeGet('lazyMode', 'on-intersect'));
-        } elseif ($this->storeGet('isLazyLoadHydrating') === true) {
+        } elseif (
+            $this->storeGet('isLazyLoadHydrating') === true
+            || $this->storeGet('isLazyLoadAlreadyLoaded') === true
+        ) {
             $context->addMemo('lazyLoaded', true);
         }
     }
@@ -126,12 +132,29 @@ class SupportLazyLoading extends \Livewire\Features\SupportLazyLoading\SupportLa
 
     public function call($method, $params, $returnEarly)
     {
+        // A placeholder that hasn't loaded yet accepts nothing but its own __lazyLoad.
         if ($method !== '__lazyLoad') {
+            $this->ensureLoadedUnlessLoading();
+
             return;
         }
 
+        // Only a placeholder can load; an already loaded component refuses it.
         if ($this->storeGet('isLazyLoadHydrating') !== true) {
             throw new MethodNotFoundException($method);
+        }
+
+        // Ignore a repeat call within the request that loaded it.
+        if ($this->storeGet('isLazyLoadResumed') === true) {
+            $returnEarly();
+
+            return;
+        }
+
+        // Mount arguments are re-derived server-side (see below), so the browser sends none.
+        // Refuse any it does send, such as a mount params container captured for another component.
+        if ($params !== []) {
+            throw new CorruptComponentPayloadException();
         }
 
         // The block was rebuilt from its layout handles for this XHR, so its mount
@@ -139,6 +162,8 @@ class SupportLazyLoading extends \Livewire\Features\SupportLazyLoading\SupportLa
         $mountParams = $this->component->magewireResolver()->arguments()->forMount()->all();
 
         $this->callMountLifecycleMethod($mountParams);
+
+        $this->storeSet('isLazyLoadResumed', true);
 
         $returnEarly();
     }

@@ -17,10 +17,12 @@ use Magento\Framework\App\Request\Http as Request;
 use function Magewirephp\Magewire\on;
 use Illuminate\Routing\Router;
 use Magewirephp\Magewire\Mechanisms\Mechanism;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Illuminate\Support\Str;
 use Magewirephp\Magewire\Drawer\Utils;
 use Magewirephp\Magewire\Mechanisms\HandleRequests\HandleRequests;
+use Illuminate\Routing\Exceptions\UrlGenerationException;
 class PersistentMiddleware extends Mechanism
 {
     protected static $persistentMiddleware = [
@@ -34,6 +36,9 @@ class PersistentMiddleware extends Mechanism
     ];
     protected $path;
     protected $method;
+    protected $origin;
+    protected $routeContext;
+    protected $updateUri;
     function boot()
     {
         on('dehydrate', function ($component, $context) {
@@ -60,21 +65,42 @@ class PersistentMiddleware extends Mechanism
     {
         return static::$persistentMiddleware;
     }
+    protected function updateRouteHasParameters()
+    {
+        return (app(HandleRequests::class)->getUpdateRoute()?->parameterNames() ?? []) !== [];
+    }
+    protected function currentUpdateUri()
+    {
+        try {
+            if (!app(HandleRequests::class)->isLivewireRoute()) {
+                return app('livewire')->getUpdateUri();
+            }
+            $route = request()->route();
+            return (string) str(app('url')->toRoute($route, $route->originalParameters(), false))->start('/');
+        } catch (UrlGenerationException) {
+            return null;
+        }
+    }
     protected function extractPathAndMethodFromRequest()
     {
         return [$this->request->getBasePath(), $this->request->getMethod()];
     }
-    protected function extractPathAndMethodFromSnapshot($snapshot)
+    protected function extractRequestContextFromSnapshot($snapshot)
     {
-        if (!isset($snapshot['memo']['path']) || !isset($snapshot['memo']['method'])) {
-            return;
+        if (!is_string($snapshot['memo']['path'] ?? null) || !is_string($snapshot['memo']['method'] ?? null) || !is_string($snapshot['memo']['origin'] ?? null) || !array_key_exists('route', $snapshot['memo']) || !(is_array($snapshot['memo']['route']) || is_null($snapshot['memo']['route']))) {
+            abort(404);
         }
         // Store these locally, so dynamically added child components can use this data.
         $this->path = $snapshot['memo']['path'];
         $this->method = $snapshot['memo']['method'];
+        $this->origin = $snapshot['memo']['origin'];
+        $this->routeContext = $snapshot['memo']['route'];
     }
     protected function applyPersistentMiddleware()
     {
+        if ($this->origin !== request()->getSchemeAndHttpHost()) {
+            abort(404);
+        }
         $request = $this->makeFakeRequest();
         $middleware = $this->getApplicablePersistentMiddleware($request);
         // Only send through pipeline if there are middleware found
@@ -108,8 +134,12 @@ class PersistentMiddleware extends Mechanism
     protected function getApplicablePersistentMiddleware($request)
     {
         $route = $this->getRouteFromRequest($request);
-        if (!$route) {
+        // Rendered without a route (an error page, say) and still matching none: no route middleware applied then, so none now.
+        if (!$route && $this->routeContext === null) {
             return [];
+        }
+        if ($this->routeContext !== $this->getRouteContext($route)) {
+            abort(404);
         }
         $middleware = app('router')->gatherRouteMiddleware($route);
         return $this->filterMiddlewareByPersistentMiddleware($middleware);
@@ -119,10 +149,17 @@ class PersistentMiddleware extends Mechanism
         try {
             $route = app('router')->getRoutes()->match($request);
             $request->setRouteResolver(fn() => $route);
-        } catch (NotFoundHttpException $e) {
+        } catch (NotFoundHttpException|MethodNotAllowedHttpException $exception) {
             return null;
         }
         return $route;
+    }
+    protected function getRouteContext($route)
+    {
+        if (!$route) {
+            return null;
+        }
+        return ['uri' => $route->uri(), 'domain' => $route->getDomain()];
     }
     protected function filterMiddlewareByPersistentMiddleware($middleware)
     {

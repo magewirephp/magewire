@@ -1,3 +1,28 @@
+# Upgrading to Magewire 3.9.0
+
+Magewire 3.9.0 moves its core to Livewire 3.8.14 (from 3.7.15) and ships Alpine 3.17.6 in the bundled `magewire.js` and `magewire.csp.js`. Livewire 3.8.12 through 3.8.14 are security releases, so updating is recommended. No component code has to change.
+
+### After deploying
+
+- **Refresh pages that were already open.** The bundled JavaScript has a new version hash, and update requests are validated more strictly. A tab that still runs the old script can get its next update rejected; a reload fixes it.
+- Run `bin/magento setup:static-content:deploy` (production mode) and `bin/magento cache:flush` as usual, so the new bundles are served.
+- If your theme brings its own Alpine (Hyvä does), Magewire keeps using it. The Alpine bump only affects pages that load Magewire's bundled Alpine.
+
+### What changes
+
+- **Stricter payload validation.** An update request whose payload doesn't have the expected shape is rejected before any component is touched. A malformed payload means: `components` missing, empty or not a list, or an entry without a string `snapshot` and array `updates` and `calls`. A snapshot without `data`, `memo`, `checksum`, `memo.id` and `memo.name` is rejected too, and so is a call without a string `method` and array `params`. It's rejected with a `CorruptComponentPayloadException`, which goes through the normal exception handling, instead of surfacing as a PHP `TypeError`. Requests sent by Magewire's own JavaScript always pass.
+- **Lazy-load hardening.** A lazy component that hasn't loaded yet accepts only its own `__lazyLoad` call. Property updates, other method calls and events are rejected until then, and `__lazyLoad` refuses parameters sent by the browser, because Magewire re-derives mount arguments from the layout. Listeners of a lazy component are registered once it has loaded.
+- **Nested components.** A child that its parent renders again in the same request must belong to that parent and key.
+- Smaller upstream fixes come along as well: nested synthesizer values in property updates, updates to uninitialized typed properties, enum hydration checks, form object resets and per-field validation, and pagination page numbers.
+
+### Left out as Laravel-only
+
+Some Livewire 3.8.x fixes depend on Laravel routing, middleware or `app.debug`, and Magento has no equivalent for them. They are part of the ported code but not wired in:
+
+- the origin, route and update-URI checks in `PersistentMiddleware` (Magewire doesn't run Laravel's persistent middleware);
+- the `report()`/`render()` methods that turn `CorruptComponentPayloadException` and `CannotUpdateLockedPropertyException` into a bare 419 response (Magewire's exception handling renders these);
+- release tokens (`Features/SupportReleaseTokens`), which Magewire doesn't port.
+
 # Upgrading to Magewire 3.0
 
 Magewire 3 is a full rewrite. Its core is now a port of [Laravel Livewire v3](https://livewire.laravel.com/docs/upgrading), layered onto a Magento-native Mechanisms and Features pipeline. If you're coming from Magewire 1.x, or from Laravel Livewire, this guide covers only the essentials — enough to get an existing component booting on 3.0. For the full reference, see the [docs](https://magewirephp.github.io/magewire-docs/) and the `magewire-backwards-compatibility` skill.

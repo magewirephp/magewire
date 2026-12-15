@@ -51,11 +51,14 @@ class HandleRequests extends Mechanism
     }
     function getUpdateUri()
     {
+        return (string) str(app('url')->toRoute($this->getUpdateRoute(), [], false))->start('/');
+    }
+    function getUpdateRoute()
+    {
         // When routes are cached, $this->updateRoute may be null because
         // setUpdateRoute() was never called (the route already existed).
         // In this case, find the route from the router.
-        $route = $this->updateRoute ?? $this->findUpdateRoute();
-        return (string) str(app('url')->toRoute($route, [], false))->start('/');
+        return $this->updateRoute ??= $this->findUpdateRoute();
     }
     protected function findUpdateRoute()
     {
@@ -123,6 +126,8 @@ class HandleRequests extends Mechanism
     {
         /** @var ComponentRequestContext[] $updates */
         $requestPayload = $this->request->getParam('components');
+        // Reject a malformed payload as a whole, before any component is touched.
+        ComponentsPayload::assertWellFormed($requestPayload);
         $finish = trigger('request', $requestPayload);
         $requestPayload = $finish($requestPayload);
         $componentResponses = [];

@@ -5,8 +5,8 @@ return [
             'portman/lib/Livewire' => [
                 'composer' => [
                     'name'   => 'livewire/livewire',
-                    'version'   => '~3.7.15',
-                    'version-lock'   => '3.7.15',
+                    'version'   => '~3.8.14',
+                    'version-lock'   => '3.8.14',
                     'base-path'   => 'src'
                 ],
                 'glob' => '**/*.php',
