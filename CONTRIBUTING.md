@@ -116,7 +116,7 @@ Release-please uses these to cut version bumps and generate `CHANGELOG.md`.
 4. Include a description explaining **why**, not just **what** — the diff shows the what.
 5. Link relevant discussions or issues.
 6. CI will re-run `portman build` on your PR. Same-repository branches receive an automatic `dist/` commit; fork PRs must include the generated changes themselves.
-7. Fork PRs run all public checks automatically. The private Hyvä Playwright suite is prepared against the exact PR revision and waits for a maintainer to approve the `trusted-fork-tests` environment before it runs.
+7. Fork PRs run all public checks automatically. The private Hyvä Playwright suite needs repository secrets, so a maintainer starts it for your PR after reviewing it. The result is posted on the PR.
 
 ### What gets rejected
 
@@ -139,6 +139,20 @@ npx playwright test tests/example.spec.ts    # single file
 ```
 
 Requires Magento with Sample Data installed. Fixtures provide guest, customer, admin, and API browser contexts.
+
+#### Running the private suite for a fork PR (maintainers)
+
+Fork PRs don't get repository secrets, so CI skips the Hyvä Playwright job for them. After reviewing the PR, start it on the exact head commit you reviewed, using the workflow from the PR's base branch:
+
+```bash
+PR=123
+gh workflow run tests.yml \
+  --ref "$(gh pr view "$PR" --json baseRefName -q .baseRefName)" \
+  -f trusted_pr_number="$PR" \
+  -f checkout_ref="$(gh pr view "$PR" --json headRefOid -q .headRefOid)"
+```
+
+The run only goes ahead if `checkout_ref` is still the PR's head. If the contributor pushes again, review the new commits and run it again. The result is posted as a comment on the PR.
 
 ### Manual
 
