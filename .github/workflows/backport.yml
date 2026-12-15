@@ -1,0 +1,86 @@
+name: 'Backport'
+
+# Label a pull request into main with "backport 3.8" before it merges, and once
+# it lands on main this opens a pull request that cherry-picks it onto the 3.8
+# branch, with the same conventional title so release-please picks it up there.
+#
+# Added the label after merging? Run this workflow by hand (Actions > Backport >
+# Run workflow) with the pull request's number.
+#
+# Runs on push and workflow_dispatch only, so it never runs code from a pull
+# request: it cherry-picks a commit that is already on main.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: 'Number of the merged pull request into main to backport.'
+        required: true
+        type: number
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: backport-${{ inputs.pull_request || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  backport:
+    name: 'Backport pull request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the merged pull request
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ inputs.pull_request }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$PULL_REQUEST" ]; then
+            pull=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PULL_REQUEST}")
+          else
+            pull=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0] // empty')
+          fi
+
+          if [ -z "$pull" ]; then
+            echo "No merged pull request into main for ${SHA}."
+            exit 0
+          fi
+
+          number=$(jq -r '.number' <<< "$pull")
+          merged=$(jq -r '.merged_at != null and .base.ref == "main"' <<< "$pull")
+          labeled=$(jq -r '[.labels[].name] | index("backport 3.8") != null' <<< "$pull")
+
+          if [ "$merged" != "true" ]; then
+            echo "::error::#${number} is not a merged pull request into main."
+            exit 1
+          fi
+
+          if [ "$labeled" != "true" ]; then
+            echo "#${number} has no \"backport 3.8\" label; nothing to backport."
+            exit 0
+          fi
+
+          echo "number=${number}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.source.outputs.number != ''
+
+      - name: Create backport pull request
+        if: steps.source.outputs.number != ''
+        uses: korthout/backport-action@v5
+        with:
+          # A personal token, so CI runs on the backport pull request.
+          github_token: ${{ secrets.MY_TOKEN }}
+          source_pr_number: ${{ steps.source.outputs.number }}
+          label_pattern: '^backport ([^ ]+)$'
+          pull_title: '${pull_title}'
+          pull_description: |-
+            Backport of #${pull_number} to `${target_branch}`.
+
+            ${pull_description}
