@@ -183,9 +183,28 @@ Core skills (theme-agnostic):
 
 ## Releases
 
-Automated via [release-please](https://github.com/googleapis/release-please). On merge to `main` with Conventional Commits, release-please opens a release PR that bumps the version and updates `CHANGELOG.md`. Merging the release PR tags and publishes to Packagist.
+Automated via [release-please](https://github.com/googleapis/release-please). On merge to `main` or `3.8` with Conventional Commits, release-please opens a release PR for that branch that bumps the version and updates its `CHANGELOG.md`. Merging the release PR tags and publishes to Packagist.
 
 Manual release steps should never be needed. If release-please misbehaves, open a discussion.
+
+### Release lines
+
+| Branch | Releases | Packagist |
+|--------|----------|-----------|
+| `main` | 3.9.x | `3.9.x-dev` |
+| `3.8`  | 3.8.x maintenance | `3.8.x-dev` |
+
+- Open pull requests against `main`. Target the `3.8` branch directly only for a fix that applies to 3.8 alone.
+- On the `3.8` branch every release is a patch version: `feat:` and `fix:` both give the next 3.8.x, since 3.9 belongs to `main`.
+- Each branch keeps its own `CHANGELOG.md` and `.release-please-manifest.json`, so they differ between the two.
+- After a release, the workflow keeps GitHub's "Latest" badge on the highest version, so a 3.8.x released after a 3.9.x doesn't take it.
+
+### Backporting to 3.8 (maintainers)
+
+1. Add the `backport 3.8` label to a pull request into `main` before it merges.
+2. Once it lands on `main`, the Backport workflow opens a pull request into `3.8` that cherry-picks its squashed commit, with the same Conventional Commit title.
+   Added the label after merging? Run the workflow by hand: Actions → Backport → Run workflow, with the pull request's number.
+3. Review and merge that pull request like any other. If the cherry-pick conflicts, the workflow comments on the original pull request instead; backport it by hand by branching from `3.8`, running `git cherry-pick -x <sha>`, and opening a pull request into `3.8` with the original title.
 
 ## License
 

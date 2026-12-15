@@ -1,9 +1,12 @@
 name: 'Release Please'
 
+# Two release lines: main ships 3.9.x, branch 3.8 ships maintenance releases
+# (3.8.x). Each branch keeps its own release PR, changelog and manifest.
 on:
   push:
     branches:
       - main
+      - '3.8'
 
 permissions:
   contents: write
@@ -14,5 +17,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: googleapis/release-please-action@v4
+        id: release
         with:
           token: ${{secrets.MY_TOKEN}}
+          target-branch: ${{ github.ref_name }}
+
+      # GitHub marks the newest release as Latest, so a 3.8.x cut after a 3.9.x
+      # would take that spot. Keep Latest on the highest stable version.
+      - name: Keep Latest on the highest version
+        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          highest=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' \
+            | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)
+
+          if [ -z "$highest" ]; then
+            echo "No stable release found."
+            exit 0
+          fi
+
+          gh release edit "$highest" --repo "$GITHUB_REPOSITORY" --latest
+          echo "Marked $highest as Latest."
