@@ -26,6 +26,7 @@ use Magewirephp\Magewire\Mechanisms\HandleComponents\Checksum;
 use Magewirephp\Magewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
 use Magewirephp\Magewire\Mechanisms\HandleComponents\SnapshotFactory;
 use Magewirephp\Magewire\Mechanisms\HandleRequests\ComponentRequestContextFactory;
+use Magewirephp\Magewire\Mechanisms\HandleRequests\ComponentsPayload;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -111,8 +112,11 @@ abstract class MagewireUpdateRoute extends MagewireRoute
         // @todo: Consider finding a better way for retrieving request parameters.
         $input = $this->serializer->unserialize(file_get_contents('php://input'));
 
+        // Reject a malformed payload as an Exception before any part of it is used.
+        ComponentsPayload::assertWellFormed($input[self::PARAM_COMPONENTS] ?? null);
+
         foreach ($input[self::PARAM_COMPONENTS] as $key => $component) {
-            $component['snapshot'] = $this->serializer->unserialize($component['snapshot']);
+            $component['snapshot'] = ComponentsPayload::assertDecodedSnapshot($this->serializer->unserialize($component['snapshot']));
 
             $this->checksum->verify($component['snapshot']);
             trigger('snapshot-verified', $component['snapshot']);
