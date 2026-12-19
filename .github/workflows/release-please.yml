@@ -2,6 +2,12 @@ name: 'Release Please'
 
 # Two release lines: main ships 3.9.x, branch 3.8 ships maintenance releases
 # (3.8.x). Each branch keeps its own release PR, changelog and manifest.
+#
+# main bumps from conventional commits, so fix-only history gives a patch.
+# To start a new minor line on main, merge one commit whose message ends with
+# a `Release-As: x.y.0` footer. It only counts until that release ships, so
+# there's nothing to clean up afterwards. The 3.8 branch config sets
+# versioning: always-bump-patch, so it stays on 3.8.x.
 on:
   push:
     branches:
