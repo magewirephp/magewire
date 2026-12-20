@@ -60,6 +60,12 @@ class DependencyResolver
     /**
      * Reuse a stored value or get the selected DI type's shared instance.
      *
+     * @deprecated Use dependency() to follow the configured lifecycle, or create() for a fresh
+     *             instance. get() shares only when no property is stored, ignores shared="false",
+     *             and its name clashes with Factory::get(), which never reads the consumer.
+     *             Kept for now so a use case for forced sharing can still be made; it will be
+     *             removed before this API is promoted.
+     *
      * @template T of object
      * @param class-string<T> $type
      * @return T|null

@@ -18,7 +18,6 @@ use Psr\Log\LoggerInterface;
 $resolver = Factory::for($component);
 
 $logger = $resolver->dependency('logger', LoggerInterface::class);
-$sharedOrStoredLogger = $resolver->get('logger', LoggerInterface::class);
 $freshLogger = $resolver->create('logger', LoggerInterface::class, ['channel' => 'checkout']);
 ```
 
@@ -33,12 +32,16 @@ This prototype adds no automatic call-site interception or component lifecycle h
 | Method | Stored instance property | Configured object reference | No configured argument |
 | --- | --- | --- | --- |
 | `dependency()` | Reuse its value | Follow the configured shared/non-shared lifecycle | Magento `get($type)`, or `create($type)` when `$type` is configured non-shared |
-| `get()` | Reuse its value | Magento `get($configuredType)`, overriding sharing flags | Magento `get($type)` |
+| `get()` (deprecated) | Reuse its value | Magento `get($configuredType)`, overriding sharing flags | Magento `get($type)` |
 | `create()` | Skip it | Magento `create($configuredType, $arguments)`, overriding sharing flags | Magento `create($type, $arguments)` |
 
-For `get()`, an existing injected instance wins even if it was originally transient.
-The explicit shared choice only applies when resolution is needed. `dependency()`
-remains the automatic option when the constructor argument's lifecycle should win.
+`get()` is deprecated. An existing injected instance wins even if it was originally
+transient, and the forced shared choice only applies when resolution is needed, so
+whether you get a shared instance depends on the consumer's internals. It also
+ignores `shared="false"`, and its name clashes with `Factory::get()`, which never
+reads the consumer. Use `dependency()` to follow the constructor argument's
+lifecycle, or `create()` for a fresh instance. It stays only until someone names
+a use case for forced sharing; otherwise it is removed before promotion.
 
 Only `create()` accepts constructor arguments. It creates a fresh root object;
 that object's own dependencies retain their normal Magento DI configuration.
@@ -85,7 +88,7 @@ cannot be reconstructed from the existing instance.
 </type>
 ```
 
-With `dependency()` or `get()`, if the component already stores `$logger`, its
+With `dependency()` (or the deprecated `get()`), if the component already stores `$logger`, its
 actual instance wins, including a runtime constructor override. Otherwise the
 named argument selects the audit logger. `create()` selects the audit logger
 without reading the property. If there is no such argument configuration, the
@@ -163,6 +166,7 @@ They do not replace a full Magento application boot or `setup:di:compile` run.
 
 Before promoting this draft to a supported API, review:
 
+- Whether any use case needs the deprecated `get()`; remove it if none is named.
 - Whether `dependency()` belongs on `Factory` or the application-container adapter.
 - Whether property and constructor argument names need separate parameters.
 - Whether initialized null should remain authoritative or allow an explicit opt-in fallback.
