@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
+## [3.9.0-beta.1](https://github.com/magewirephp/magewire/compare/3.8.1...3.9.0-beta.1) (2026-12-20)
+
+
+### Features
+
+* upgrade Livewire to 3.8.14 with its security fixes ([#356](https://github.com/magewirephp/magewire/issues/356)) ([107a6c7](https://github.com/magewirephp/magewire/commit/107a6c7b43174e1b3c4c3bcf2d2944f15a58922b))
+
+
+### Bug Fixes
+
+* **bc:** run boot() on v1's reset($properties, true), through a new reset hook ([#340](https://github.com/magewirephp/magewire/issues/340)) ([39a308c](https://github.com/magewirephp/magewire/commit/39a308cd1e13dc9789832d8b27b9d86ccb505c15))
+* **events:** pass every argument to a variadic listener ([#349](https://github.com/magewirephp/magewire/issues/349)) ([9711b46](https://github.com/magewirephp/magewire/commit/9711b46087d627701eb8e391dfddb4188172953e))
+
+
+### Continuous Integration
+
+* **release:** ship 3.9.0 as beta pre-releases first ([#366](https://github.com/magewirephp/magewire/issues/366)) ([2e0f2a9](https://github.com/magewirephp/magewire/commit/2e0f2a98df83b0284b300460ee2b53be46c94bda))
+
 ## [3.8.1](https://github.com/magewirephp/magewire/compare/3.8.0...3.8.1) (2026-11-30)
 
 
