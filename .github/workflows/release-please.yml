@@ -8,6 +8,13 @@ name: 'Release Please'
 # a `Release-As: x.y.0` footer. It only counts until that release ships, so
 # there's nothing to clean up afterwards. The 3.8 branch config sets
 # versioning: always-bump-patch, so it stays on 3.8.x.
+#
+# main is in beta for 3.9.0: release-please-config.json sets versioning:
+# prerelease (with prerelease-type: beta) and prerelease: true, so every release
+# from main is 3.9.0-beta.N, published as a GitHub pre-release, and each new
+# release bumps N. To ship the stable version, in one pull request
+# set versioning back to default and prerelease to false, and end its
+# description with a `Release-As: 3.9.0` footer.
 on:
   push:
     branches:
