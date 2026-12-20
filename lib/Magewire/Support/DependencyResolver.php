@@ -27,7 +27,6 @@ use UnexpectedValueException;
  *
  * @mago-expect lint:cyclomatic-complexity
  * @mago-expect lint:kan-defect
- * @mago-expect lint:too-many-methods
  */
 class DependencyResolver
 {
@@ -55,24 +54,6 @@ class DependencyResolver
     public function dependency(string $name, string $type): object|null
     {
         return $this->resolve($name, $type, ResolutionMode::Configured);
-    }
-
-    /**
-     * Reuse a stored value or get the selected DI type's shared instance.
-     *
-     * @deprecated Use dependency() to follow the configured lifecycle, or create() for a fresh
-     *             instance. get() shares only when no property is stored, ignores shared="false",
-     *             and its name clashes with Factory::get(), which never reads the consumer.
-     *             Kept for now so a use case for forced sharing can still be made; it will be
-     *             removed before this API is promoted.
-     *
-     * @template T of object
-     * @param class-string<T> $type
-     * @return T|null
-     */
-    public function get(string $name, string $type): object|null
-    {
-        return $this->resolve($name, $type, ResolutionMode::Shared);
     }
 
     /**
@@ -192,7 +173,6 @@ class DependencyResolver
     private function resolveType(string $type, ResolutionMode $mode, array $parameters, bool|null $shared): mixed
     {
         $useShared = match ($mode) {
-            ResolutionMode::Shared => true,
             ResolutionMode::Fresh => false,
             ResolutionMode::Configured => $shared ?? $this->config->isShared($type)
         };

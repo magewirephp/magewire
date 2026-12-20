@@ -15,6 +15,5 @@ namespace Magewirephp\Magewire\Support\DependencyResolver;
 enum ResolutionMode
 {
     case Configured;
-    case Shared;
     case Fresh;
 }

@@ -58,7 +58,6 @@ class DependencyResolverTest extends TestCase
         $objectManager->expects(self::never())->method('create');
 
         self::assertSame($service, ( new DependencyResolver($consumer, $objectManager, $config) )->dependency('service', Countable::class));
-        self::assertSame($service, ( new DependencyResolver($consumer, $objectManager, $config) )->get('service', Countable::class));
     }
 
     public function test_an_initialized_null_does_not_trigger_fallback(): void
@@ -72,7 +71,6 @@ class DependencyResolverTest extends TestCase
         $objectManager->expects(self::never())->method('get');
 
         self::assertNull(( new DependencyResolver($consumer, $objectManager, $config) )->dependency('service', Countable::class));
-        self::assertNull(( new DependencyResolver($consumer, $objectManager, $config) )->get('service', Countable::class));
     }
 
     #[DataProvider('argumentMetadata')]
@@ -111,8 +109,8 @@ class DependencyResolverTest extends TestCase
         yield 'compiled non-shared argument' => [['_ins_' => 'context.service'], false, false];
     }
 
-    #[DataProvider('explicitResolutionModes')]
-    public function test_explicit_methods_override_configured_sharing(array $argument, string $method): void
+    #[DataProvider('argumentMetadata')]
+    public function test_create_overrides_configured_sharing(array $argument): void
     {
         $service = new ArrayObject(['explicit']);
         $parameters = ['array' => ['source' => 'explicit']];
@@ -120,28 +118,10 @@ class DependencyResolverTest extends TestCase
         $config->method('getArguments')->willReturn(['service' => $argument]);
         $config->expects(self::never())->method('isShared');
         $objectManager = $this->createMock(ObjectManagerInterface::class);
-        $expectation = $objectManager->expects(self::once())->method($method);
+        $objectManager->expects(self::once())->method('create')->with('context.service', $parameters)->willReturn($service);
+        $objectManager->expects(self::never())->method('get');
 
-        if ($method === 'create') {
-            $expectation->with('context.service', $parameters);
-        } else {
-            $expectation->with('context.service');
-        }
-
-        $expectation->willReturn($service);
-        $objectManager->expects(self::never())->method($method === 'create' ? 'get' : 'create');
-        $factory = new DependencyResolver(new stdClass(), $objectManager, $config);
-        $resolved = $method === 'create' ? $factory->create('service', Countable::class, $parameters) : $factory->get('service', Countable::class);
-
-        self::assertSame($service, $resolved);
-    }
-
-    public static function explicitResolutionModes(): iterable
-    {
-        foreach (self::argumentMetadata() as $name => [$argument]) {
-            yield $name . ' via get' => [$argument, 'get'];
-            yield $name . ' via create' => [$argument, 'create'];
-        }
+        self::assertSame($service, ( new DependencyResolver(new stdClass(), $objectManager, $config) )->create('service', Countable::class, $parameters));
     }
 
     public function test_creation_bypasses_an_incompatible_stored_property_without_replacing_it(): void
@@ -171,7 +151,7 @@ class DependencyResolverTest extends TestCase
         $factory = new DependencyResolver(new stdClass(), $objectManager, $config);
         $expected = is_array($argument) ? $argument['_v_'] ?? null : $argument;
 
-        self::assertSame($expected, $factory->get('service', Countable::class));
+        self::assertSame($expected, $factory->dependency('service', Countable::class));
 
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('no configured DI type name to create');
@@ -281,7 +261,6 @@ class DependencyResolverTest extends TestCase
         $contextual = Factory::for($objectManager->create(DependencyResolverConsumer::class));
 
         self::assertSame($objectManager->get(Countable::class), $contextual->dependency('optional', Countable::class));
-        self::assertSame($objectManager->get(Countable::class), $contextual->get('optional', Countable::class));
         self::assertNotSame($objectManager->get(Countable::class), $contextual->create('optional', Countable::class));
         self::assertSame('custom', $contextual->create('optional', Countable::class, ['array' => ['source' => 'custom']])['source']);
     }
@@ -345,29 +324,12 @@ class DependencyResolverTest extends TestCase
     }
 
     #[DataProvider('containerModes')]
-    public function test_get_reuses_stored_dependencies_and_forces_shared_configured_resolution(bool $compiled): void
-    {
-        $objectManager = $this->bootObjectManager($compiled);
-        $consumer = $objectManager->create('special.consumer');
-        $contextual = Factory::for($consumer, consumerType: 'special.consumer');
-        $injected = $contextual->dependency('service', Countable::class);
-        $shared = $contextual->get('unstored', Countable::class);
-
-        self::assertSame($injected, $contextual->get('service', Countable::class));
-        self::assertSame($shared, $contextual->get('unstored', Countable::class));
-        self::assertSame($objectManager->get('transient.service'), $shared);
-        self::assertSame('transient', $shared['source']);
-        self::assertNotSame($shared, $contextual->dependency('unstored', Countable::class));
-        self::assertSame($objectManager->get(Countable::class), $contextual->get('missing', Countable::class));
-    }
-
-    #[DataProvider('containerModes')]
     public function test_create_preserves_virtual_type_configuration_and_forwards_constructor_arguments(bool $compiled): void
     {
         $objectManager = $this->bootObjectManager($compiled);
         $consumer = $objectManager->create(DependencyResolverConsumer::class);
         $contextual = Factory::for($consumer);
-        $injected = $contextual->get('service', Countable::class);
+        $injected = $contextual->dependency('service', Countable::class);
         $fresh = $contextual->create('service', Countable::class);
         $custom = $contextual->create('service', Countable::class, ['array' => ['source' => 'custom']]);
 
@@ -375,7 +337,7 @@ class DependencyResolverTest extends TestCase
         self::assertNotSame($fresh, $contextual->create('service', Countable::class));
         self::assertSame('context', $fresh['source']);
         self::assertSame('custom', $custom['source']);
-        self::assertSame($injected, $contextual->get('service', Countable::class));
+        self::assertSame($injected, $contextual->dependency('service', Countable::class));
         self::assertSame('context', $injected['source']);
         self::assertNotSame($objectManager->get(Countable::class), $contextual->create('missing', Countable::class));
         self::assertSame('fallback', $contextual->create('missing', Countable::class, ['array' => ['source' => 'fallback']])['source']);
