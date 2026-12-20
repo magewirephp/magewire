@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
+## [3.8.2](https://github.com/magewirephp/magewire/compare/3.8.1...3.8.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **bc:** run boot() on v1's reset($properties, true), through a new reset hook ([#361](https://github.com/magewirephp/magewire/issues/361)) ([01223fc](https://github.com/magewirephp/magewire/commit/01223fc5ee244e4771dbbecc2ca7534397b7d799))
+* **events:** pass every argument to a variadic listener ([#365](https://github.com/magewirephp/magewire/issues/365)) ([00aa20b](https://github.com/magewirephp/magewire/commit/00aa20bb58cd1fc1badbd5860dd90901ccc1a6d5))
+
 ## [3.8.1](https://github.com/magewirephp/magewire/compare/3.8.0...3.8.1) (2026-11-30)
 
 
