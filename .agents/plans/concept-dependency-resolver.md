@@ -32,7 +32,7 @@ This prototype adds no automatic call-site interception or component lifecycle h
 
 | Method | Stored instance property | Configured object reference | No configured argument |
 | --- | --- | --- | --- |
-| `dependency()` | Reuse its value | Follow the configured shared/non-shared lifecycle | Magento `get($type)` |
+| `dependency()` | Reuse its value | Follow the configured shared/non-shared lifecycle | Magento `get($type)`, or `create($type)` when `$type` is configured non-shared |
 | `get()` | Reuse its value | Magento `get($configuredType)`, overriding sharing flags | Magento `get($type)` |
 | `create()` | Skip it | Magento `create($configuredType, $arguments)`, overriding sharing flags | Magento `create($type, $arguments)` |
 
@@ -61,8 +61,12 @@ enum keeps the shared implementation explicit without adding a public mode param
    `create()` rejects these bindings because there is no DI type name to construct;
    it does not infer a type from an object or silently replace a configured null.
    All methods reject unsupported/scalar argument metadata.
+   A literal binding equal to the constructor parameter's default value counts as
+   no configuration (see "Developer and compiled metadata").
 3. If that argument has no configuration, use Magento's normal `get($type)` or
-   `create($type, $arguments)` according to the selected method.
+   `create($type, $arguments)` according to the selected method. `dependency()`
+   follows `ConfigInterface::isShared($type)`, as Magento does for an unconfigured
+   constructor argument.
 
 Static properties do not count as stored instance dependencies. Resolved values
 are returned without modifying the consumer, its properties, or Magento DI.
@@ -129,6 +133,15 @@ Literal results must still be objects of the requested type or null. Array and
 environment-parameter resolution are deliberately outside this object-only API;
 unsupported metadata throws instead of silently selecting the default preference.
 
+`setup:di:compile` records every constructor parameter, not only configured ones.
+An unconfigured optional parameter such as `LoggerInterface|null $logger = null`
+appears as `_vn_` (or `_v_` holding its default), which compiled metadata cannot
+tell apart from an explicit `xsi:type="null"` binding. To keep developer and
+production mode identical, a literal binding equal to the parameter's default is
+treated as unconfigured in both modes, so the explicit fallback type resolves
+instead of returning `null` (or, for `create()`, throwing). An explicit binding to
+the parameter's own default is a no-op for Magento's constructor injection anyway.
+
 Compiled DI only retains metadata relevant to real constructor parameters. An
 arbitrary `<argument>` with no corresponding parameter must not be relied on as a
 new general-purpose binding. A dedicated named binding system would require its
@@ -142,6 +155,8 @@ fallback preferences, invalid values, and explicit virtual consumer identity.
 Additional cases verify that explicit get/create override lifecycle flags, creation
 skips incompatible stored values, literal bindings cannot be recreated, constructor
 arguments reach the selected virtual type, and stored dependencies remain unchanged.
+Container tests cover an unconfigured optional constructor parameter in both modes,
+with compiled metadata in the shape `setup:di:compile` produces for it.
 Container tests use Magento's actual developer and compiled factories with
 runtime/compiled configuration fixtures, rather than only mocked routing calls.
 They do not replace a full Magento application boot or `setup:di:compile` run.

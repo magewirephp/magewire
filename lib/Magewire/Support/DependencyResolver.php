@@ -26,6 +26,8 @@ use UnexpectedValueException;
  * This prototype does not capture constructor arguments or write resolved values back.
  *
  * @mago-expect lint:cyclomatic-complexity
+ * @mago-expect lint:kan-defect
+ * @mago-expect lint:too-many-methods
  */
 class DependencyResolver
 {
@@ -103,11 +105,39 @@ class DependencyResolver
 
         $arguments = $this->config->getArguments($this->consumerType) ?? [];
 
-        if (array_key_exists($name, $arguments)) {
+        if (array_key_exists($name, $arguments) && ! $this->isConstructorDefault($name, $arguments[$name])) {
             return $this->checkType($this->resolveArgument($arguments[$name], $name, $mode, $parameters), $name, $type);
         }
 
-        return $this->checkType($this->resolveType($type, $mode, $parameters, true), $name, $type);
+        return $this->checkType($this->resolveType($type, $mode, $parameters, null), $name, $type);
+    }
+
+    /**
+     * Compiled DI records every constructor parameter, so an unconfigured optional one
+     * appears as its literal default. That is indistinguishable from an explicit binding
+     * to the same value, so in both DI modes such a binding counts as unconfigured.
+     */
+    private function isConstructorDefault(string $name, mixed $argument): bool
+    {
+        $literal = match (true) {
+            $argument === null, is_array($argument) && array_key_exists('_vn_', $argument) => [null],
+            is_array($argument) && array_key_exists('_v_', $argument) => [$argument['_v_']],
+            default => []
+        };
+
+        if ($literal === []) {
+            return false;
+        }
+
+        $parameters = Utils::getReflectionWithoutInterceptors($this->consumer)->getConstructor()?->getParameters() ?? [];
+
+        foreach ($parameters as $parameter) {
+            if ($parameter->getName() === $name) {
+                return $parameter->isDefaultValueAvailable() && $parameter->getDefaultValue() === $literal[0];
+            }
+        }
+
+        return false;
     }
 
     private function findProperty(string $name): ReflectionProperty|null

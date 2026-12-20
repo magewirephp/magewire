@@ -10,8 +10,9 @@ class DependencyResolverConsumer
 {
     public function __construct(
         private readonly ArrayObject $service,
-        ArrayObject $unstored
+        ArrayObject $unstored,
+        ArrayObject|null $optional = null
     ) {
-        // The second argument deliberately is not retained as a property.
+        // The second and third arguments deliberately are not retained as properties.
     }
 }

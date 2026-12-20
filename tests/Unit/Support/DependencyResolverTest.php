@@ -209,6 +209,7 @@ class DependencyResolverTest extends TestCase
         $service = new ArrayObject(['fallback']);
         $config = $this->createMock(ConfigInterface::class);
         $config->method('getArguments')->willReturn(null);
+        $config->method('isShared')->with(Countable::class)->willReturn(true);
         $objectManager = $this->createMock(ObjectManagerInterface::class);
         $objectManager->expects(self::once())->method('get')->with(Countable::class)->willReturn($service);
 
@@ -258,6 +259,52 @@ class DependencyResolverTest extends TestCase
         $this->expectExceptionMessage('not configured as an object or null');
 
         ( new DependencyResolver(new stdClass(), $objectManager, $config) )->dependency('service', Countable::class);
+    }
+
+    public function test_the_fallback_type_follows_its_own_sharing_configuration(): void
+    {
+        $service = new ArrayObject(['transient']);
+        $config = $this->createMock(ConfigInterface::class);
+        $config->method('getArguments')->willReturn(null);
+        $config->method('isShared')->with(Countable::class)->willReturn(false);
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects(self::never())->method('get');
+        $objectManager->expects(self::once())->method('create')->with(Countable::class, [])->willReturn($service);
+
+        self::assertSame($service, ( new DependencyResolver(new stdClass(), $objectManager, $config) )->dependency('missing', Countable::class));
+    }
+
+    #[DataProvider('containerModes')]
+    public function test_an_unconfigured_optional_argument_uses_the_fallback_type_in_every_mode(bool $compiled): void
+    {
+        $objectManager = $this->bootObjectManager($compiled);
+        $contextual = Factory::for($objectManager->create(DependencyResolverConsumer::class));
+
+        self::assertSame($objectManager->get(Countable::class), $contextual->dependency('optional', Countable::class));
+        self::assertSame($objectManager->get(Countable::class), $contextual->get('optional', Countable::class));
+        self::assertNotSame($objectManager->get(Countable::class), $contextual->create('optional', Countable::class));
+        self::assertSame('custom', $contextual->create('optional', Countable::class, ['array' => ['source' => 'custom']])['source']);
+    }
+
+    #[DataProvider('defaultMetadata')]
+    public function test_a_binding_equal_to_the_constructor_default_counts_as_unconfigured(mixed $argument): void
+    {
+        $service = new ArrayObject(['fallback']);
+        $config = $this->createMock(ConfigInterface::class);
+        $config->method('getArguments')->willReturn(['optional' => $argument]);
+        $config->method('isShared')->willReturn(true);
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects(self::once())->method('get')->with(Countable::class)->willReturn($service);
+        $consumer = ( new \ReflectionClass(DependencyResolverConsumer::class) )->newInstanceWithoutConstructor();
+
+        self::assertSame($service, ( new DependencyResolver($consumer, $objectManager, $config) )->dependency('optional', Countable::class));
+    }
+
+    public static function defaultMetadata(): iterable
+    {
+        yield 'runtime null' => [null];
+        yield 'compiled null' => [['_vn_' => true]];
+        yield 'compiled literal null' => [['_v_' => null]];
     }
 
     public function test_it_requires_an_explicit_name_and_type(): void
@@ -390,8 +437,9 @@ class DependencyResolverTest extends TestCase
             ];
         }
 
-        $arguments[DependencyResolverConsumer::class] = ['service' => ['_i_' => 'context.service'], 'unstored' => ['_i_' => 'context.service']];
-        $arguments['special.consumer'] = ['service' => ['_ins_' => 'transient.service'], 'unstored' => ['_ins_' => 'transient.service']];
+        // setup:di:compile records every constructor parameter; an unconfigured optional one keeps its default.
+        $arguments[DependencyResolverConsumer::class] = ['service' => ['_i_' => 'context.service'], 'unstored' => ['_i_' => 'context.service'], 'optional' => ['_vn_' => true]];
+        $arguments['special.consumer'] = ['service' => ['_ins_' => 'transient.service'], 'unstored' => ['_ins_' => 'transient.service'], 'optional' => ['_vn_' => true]];
 
         return new CompiledConfig([
             'preferences' => [Countable::class => ArrayObject::class],
