@@ -30,16 +30,15 @@ class RenderTime implements ArgumentInterface
 
     public function renderComponent(AbstractBlock $host): string
     {
-        return $host->getLayout()->createBlock(
-            Template::class,
-            'magewire.playwright.render-time.component',
-            [
+        return $host
+            ->getLayout()
+            ->createBlock(Template::class, 'magewire.playwright.render-time.component', [
                 'data' => [
                     'magewire' => $this->componentFactory->create(),
                     'view_model' => $this->magewireViewModel,
                     'template' => 'Magewirephp_Magewire::tests/magewire/playwright/render_time/component.phtml'
                 ]
-            ]
-        )->toHtml();
+            ])
+            ->toHtml();
     }
 }

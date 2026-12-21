@@ -27,10 +27,9 @@ $canRequireMagewire = $magewireUtil->canRequireMagewireJsLibrary();
  * needs. Set the "render_without_components" argument of this block in layout XML to keep the output a page without
  * components had before: everything but Magewire's scripts, which still need a component.
  */
-$renderMagewire = $canRequireMagewire
-    || $block->getData('render_without_components')
-    // Set by \Magewirephp\Magewire\Observer\LayoutGenerateBlocksAfter, so these pages render as before.
-    || $block->getData('layout_declares_components');
+// Set by \Magewirephp\Magewire\Observer\LayoutGenerateBlocksAfter, so these pages render as before.
+$layoutDeclaresComponents = (bool) $block->getData('layout_declares_components');
+$renderMagewire = $canRequireMagewire || $block->getData('render_without_components') || $layoutDeclaresComponents;
 ?>
 
 <?php if ($renderMagewire): ?>
