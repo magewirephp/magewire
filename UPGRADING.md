@@ -15,6 +15,27 @@ Magewire 3.9.0 moves its core to Livewire 3.8.14 (from 3.7.15) and ships Alpine 
 - **Nested components.** A child that its parent renders again in the same request must belong to that parent and key.
 - Smaller upstream fixes come along as well: nested synthesizer values in property updates, updates to uninitialized typed properties, enum hydration checks, form object resets and per-field validation, and pagination page numbers.
 
+### Nothing renders on pages without components
+
+As in Livewire, which only injects its assets once a component rendered, Magewire adds nothing to a page that has no component: no `magewire.css` (which also holds an `[x-cloak]` rule; a theme that relied on it for Alpine needs its own), no scripts and no UI. That means no `window.Magewire` (not even the object proxy), no `window.MagewireAddons` and `window.MagewireUtilities`, no notifier and loading indicator, and none of the containers of the `magewire` block, such as `magewire.after` (where e.g. the Hyvä integration moves `magewire.legacy`). Only what an integration moved into the `magewire.alpinejs.load` container, e.g. a theme's Alpine.js, still renders. Code that uses any of these on every page should check that they exist, or listen to `magewire:init`, which only fires where Magewire runs.
+
+Whether a page has components is decided from its layout, once it is built: a block with a `magewire` argument is a component.
+
+- A page whose layout declares a component renders exactly as before, even if the component doesn't render. Magewire itself doesn't start there: `window.Magewire` stays the object proxy, which queues calls that never run, and `magewire:init` never fires.
+- A page whose layout declares none, but where a component renders anyway (e.g. a Flake, a block created in a template, or a block added to the layout after it was built), gets `magewire.css` and the `magewire.priority` block right before the first top-level component that renders. Scripts above that component can't use `window.Magewire` yet, and since the stylesheet then comes after the theme's stylesheets, a theme rule of the same specificity no longer overrides Magewire's there. Render order decides which component that is, so a template that renders a component into a variable and outputs it further down, or inside a `<template>` element (e.g. for `x-if` or `x-teleport`), puts both in the wrong place. Declare a component in the layout of such a page, or set `render_without_components` (below), to keep both in the head and at the start of the body.
+
+`magewire.alpinejs.load` is now a direct child of the `magewire` block instead of `magewire.global.before`. Moving elements into it works as before, but `before`/`after` attributes that name it from within `magewire.global.before` no longer have an effect.
+
+To keep the output a page without components had before (`magewire.css`, the object proxy, the addons, utilities and UI, but still not Magewire's scripts), set the `render_without_components` argument of the `magewire` block in layout XML. Magewire reads it once the layout is built: set later, e.g. from a template, it brings the stylesheet and the object proxy back only at the end of the body:
+
+```xml
+<referenceBlock name="magewire">
+    <arguments>
+        <argument name="render_without_components" xsi:type="boolean">true</argument>
+    </arguments>
+</referenceBlock>
+```
+
 ### Left out as Laravel-only
 
 Some Livewire 3.8.x fixes depend on Laravel routing, middleware or `app.debug`, and Magento has no equivalent for them. They are part of the ported code but not wired in:
@@ -156,22 +177,6 @@ Raw PHP in PHTML still works. Raw `<script>` tags are discouraged — use `$mage
 - `LivewireManager` → `MagewireManager`.
 - v1's bespoke runtime, hydration, and update flow are gone — replaced by Livewire-style snapshots (data + memo + checksum).
 - Synthesizers replace ad-hoc property casting. Built-ins: `DataObjectSynth`, `ArraySynth`, `EnumSynth`, `FloatSynth`, `IntSynth`, `StdClassSynth`.
-
-### Nothing renders on pages without components
-
-As in Livewire, which only injects its assets once a component rendered, Magewire adds nothing to a page that has no
-component: no `magewire.css`, no scripts and no `window.Magewire`. Only what an integration moved into the
-`magewire.alpinejs.load` container, e.g. a theme's Alpine.js, still renders. Code that calls `Magewire` on every page
-should check that it exists, or listen to `magewire:init`, which only fires where Magewire runs. To render everything
-anyway, set the `render_without_components` argument of the `magewire` block:
-
-```xml
-<referenceBlock name="magewire">
-    <arguments>
-        <argument name="render_without_components" xsi:type="boolean">true</argument>
-    </arguments>
-</referenceBlock>
-```
 
 ## Differences from upstream Livewire
 

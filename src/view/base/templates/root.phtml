@@ -3,14 +3,17 @@
 declare(strict_types=1);
 
 use Magento\Framework\View\Element\Template;
+use Magewirephp\Magewire\Model\View\PageAssets;
 use Magewirephp\Magewire\ViewModel\Magewire as MagewireViewModel;
 
 /** @var Template $block */
 /** @var MagewireViewModel $magewireViewModel */
+/** @var PageAssets $pageAssets */
 
 /** @internal Do not modify to ensure Magewire continues to function correctly. */
 
 $magewireViewModel = $block->getData('view_model');
+$pageAssets = $block->getData('page_assets');
 
 $templateUtil = $magewireViewModel->utils()->template();
 $layoutUtil = $magewireViewModel->utils()->layout();
@@ -19,42 +22,51 @@ $magewireUtil = $magewireViewModel->utils()->magewire();
 $canRequireMagewire = $magewireUtil->canRequireMagewireJsLibrary();
 
 /*
- * Like Livewire, which only injects its assets once a component rendered, a page without components gets nothing
- * from Magewire, except what integrations moved into "magewire.alpinejs.load", e.g. the theme's Alpine.js, which
- * that page still needs. Set the "render_without_components" argument of this block to render everything anyway.
+ * Like Livewire, which only injects its assets once a component rendered, a page without components gets nothing from
+ * Magewire but the "alpinejs.load" container, where integrations move the theme's Alpine.js, which that page still
+ * needs. Set the "render_without_components" argument of this block in layout XML to keep the output a page without
+ * components had before: everything but Magewire's scripts, which still need a component.
  */
-if (! $canRequireMagewire && ! $block->getData('render_without_components')) {
-    echo $block->getLayout()->renderElement('magewire.alpinejs.load');
-
-    return;
-}
+$renderMagewire = $canRequireMagewire
+    || $block->getData('render_without_components')
+    // Set by \Magewirephp\Magewire\Observer\LayoutGenerateBlocksAfter, so these pages render as before.
+    || $block->getData('layout_declares_components');
 ?>
 
-<?= $templateUtil->echoCodeComment('start', true) ?>
-<?= $templateUtil->echoCodeComment('global', false, 'container') ?>
-<?= $layoutUtil->getChildHtml($block, 'global', ['require_magewire' => $canRequireMagewire]) ?>
-
-<?= $templateUtil->echoCodeComment('before', false, 'container') ?>
-<?= $block->getChildHtml('before') ?>
-
-<?php if ($canRequireMagewire): ?>
-    <?= $templateUtil->echoCodeComment('internal before', false, 'container') ?>
-    <?= $block->getChildHtml('before.internal') ?>
-    <?= $templateUtil->echoCodeComment('script') ?>
-    <?= $block->getChildHtml('script') ?>
-    <?= $templateUtil->echoCodeComment('internal') ?>
-    <?= $block->getChildHtml('internal') ?>
-    <?= $templateUtil->echoCodeComment('directives', false, 'container') ?>
-    <?= $block->getChildHtml('directives') ?>
-    <?= $templateUtil->echoCodeComment('features', false, 'container') ?>
-    <?= $block->getChildHtml('features') ?>
-    <?= $templateUtil->echoCodeComment('internal after', false, 'container') ?>
-    <?= $block->getChildHtml('after.internal') ?>
-<?php else: ?>
-    <?= $templateUtil->echoCodeComment('disabled', false, 'container') ?>
-    <?= $block->getChildHtml('disabled') ?>
+<?php if ($renderMagewire): ?>
+    <?php /* Only if no component took them (see PageAssets), e.g. because the only one failed to render. */ ?>
+    <?= $pageAssets->render() ?>
 <?php endif ?>
 
-<?= $templateUtil->echoCodeComment('after', false, 'container') ?>
-<?= $block->getChildHtml('after') ?>
-<?= $templateUtil->echoCodeComment('end', true) ?>
+<?= $block->getChildHtml('alpinejs.load') ?>
+
+<?php if ($renderMagewire): ?>
+    <?= $templateUtil->echoCodeComment('start', true) ?>
+    <?= $templateUtil->echoCodeComment('global', false, 'container') ?>
+    <?= $layoutUtil->getChildHtml($block, 'global', ['require_magewire' => $canRequireMagewire]) ?>
+
+    <?= $templateUtil->echoCodeComment('before', false, 'container') ?>
+    <?= $block->getChildHtml('before') ?>
+
+    <?php if ($canRequireMagewire): ?>
+        <?= $templateUtil->echoCodeComment('internal before', false, 'container') ?>
+        <?= $block->getChildHtml('before.internal') ?>
+        <?= $templateUtil->echoCodeComment('script') ?>
+        <?= $block->getChildHtml('script') ?>
+        <?= $templateUtil->echoCodeComment('internal') ?>
+        <?= $block->getChildHtml('internal') ?>
+        <?= $templateUtil->echoCodeComment('directives', false, 'container') ?>
+        <?= $block->getChildHtml('directives') ?>
+        <?= $templateUtil->echoCodeComment('features', false, 'container') ?>
+        <?= $block->getChildHtml('features') ?>
+        <?= $templateUtil->echoCodeComment('internal after', false, 'container') ?>
+        <?= $block->getChildHtml('after.internal') ?>
+    <?php else: ?>
+        <?= $templateUtil->echoCodeComment('disabled', false, 'container') ?>
+        <?= $block->getChildHtml('disabled') ?>
+    <?php endif ?>
+
+    <?= $templateUtil->echoCodeComment('after', false, 'container') ?>
+    <?= $block->getChildHtml('after') ?>
+    <?= $templateUtil->echoCodeComment('end', true) ?>
+<?php endif ?>

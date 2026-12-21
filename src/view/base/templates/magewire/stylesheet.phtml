@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Escaper $escaper */
+/** @var Template $block */
+
+/**
+ * @internal Do not modify to ensure Magewire continues to function correctly.
+ *
+ * Magewire's stylesheet, for a page whose layout declares no component but where one renders anyway, e.g. a Flake
+ * (see \Magewirephp\Magewire\Observer\LayoutGenerateBlocksAfter). Every other page has it in the head.
+ */
+?>
+<link rel="stylesheet" media="all" href="<?= $escaper->escapeUrl($block->getViewFileUrl((string) $block->getData('file'))) ?>">

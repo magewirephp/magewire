@@ -14,7 +14,10 @@ class UpgradingTest extends TestCase
     {
         $section = $this->section();
 
-        self::assertStringContainsString('window.Magewire', $section);
+        self::assertStringContainsString('`window.Magewire`', $section);
+        self::assertStringContainsString('window.MagewireAddons', $section);
+        self::assertStringContainsString('window.MagewireUtilities', $section);
+        self::assertStringContainsString('magewire.alpinejs.load', $section);
         self::assertStringContainsString('magewire.css', $section);
         self::assertStringContainsString('magewire:init', $section);
     }
@@ -36,7 +39,7 @@ class UpgradingTest extends TestCase
      */
     private function section(): string
     {
-        $upgrading = (string) file_get_contents(__DIR__ . '/../../../UPGRADING.md');
+        $upgrading = str_replace("\r\n", "\n", (string) file_get_contents(__DIR__ . '/../../../UPGRADING.md'));
         $start = strpos($upgrading, self::HEADING . "\n");
 
         self::assertNotFalse($start, 'UPGRADING.md has no "' . self::HEADING . '" section.');

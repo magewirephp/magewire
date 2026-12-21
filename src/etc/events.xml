@@ -14,6 +14,13 @@
         />
     </event>
 
+    <!-- Moves Magewire's stylesheet and priority block into the root block when the layout declares no component. -->
+    <event name="layout_generate_blocks_after">
+        <observer name="MagewirephpMagewireLayoutGenerateBlocksAfter"
+                  instance="Magewirephp\Magewire\Observer\LayoutGenerateBlocksAfter"
+        />
+    </event>
+
     <event name="controller_action_predispatch">
         <observer name="MagewirephpMagewireControllerActionPredispatch"
                   instance="Magewirephp\Magewire\Observer\ControllerActionPredispatch"
