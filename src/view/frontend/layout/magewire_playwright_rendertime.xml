@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd"
+      layout="1column"
+>
+    <body>
+        <!-- No block of this layout is a component: the host template creates one while the page renders. -->
+        <referenceContainer name="content">
+            <block name="magewire.playwright.render-time.host"
+                   template="Magewirephp_Magewire::tests/magewire/playwright/render_time/host.phtml"
+            >
+                <arguments>
+                    <argument name="view_model" xsi:type="object">
+                        Magewirephp\Magewire\ViewModel\Playwright\RenderTime
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
