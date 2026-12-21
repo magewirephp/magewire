@@ -21,6 +21,7 @@ use Magewirephp\Magewire\Exceptions\ComponentNotFoundException;
 use Magewirephp\Magewire\MagewireManager;
 use Magewirephp\Magewire\Mechanisms\ResolveComponents\Management\LayoutLifecycleManager;
 use Magewirephp\Magewire\Model\App\ExceptionManager;
+use Magewirephp\Magewire\Model\View\PageAssets;
 
 use function Magewirephp\Magewire\store;
 use function Magewirephp\Magewire\trigger;
@@ -30,7 +31,8 @@ class ViewBlockAbstractToHtmlAfter implements ObserverInterface
     public function __construct(
         private readonly MagewireManager $magewireManager,
         private readonly ExceptionManager $exceptionManager,
-        private readonly LayoutLifecycleManager $componentRenderLifecycleManager
+        private readonly LayoutLifecycleManager $componentRenderLifecycleManager,
+        private readonly PageAssets $pageAssets
     ) {
     }
 
@@ -45,6 +47,7 @@ class ViewBlockAbstractToHtmlAfter implements ObserverInterface
         $magewire = $block->getData('magewire');
         /** @var DataObject $transport */
         $transport = $observer->getData('transport');
+        $rendered = null;
 
         if ($magewire) {
             $html = $transport->getHtml();
@@ -57,6 +60,7 @@ class ViewBlockAbstractToHtmlAfter implements ObserverInterface
                 if (! store($magewire)->get('magewire:update', false)) {
                     [$block, $html] = $this->magewireManager->render($block, $html);
                     $observer->setData('block', $block);
+                    $rendered = $magewire;
                 }
             } catch (Exception $exception) {
                 $block = $this->exceptionManager->handleWithBlock($block, $exception);
@@ -71,5 +75,11 @@ class ViewBlockAbstractToHtmlAfter implements ObserverInterface
 
         $lifecycle = $this->componentRenderLifecycleManager->target('magewire')->pop();
         trigger('magento:block:rendered', $lifecycle, $block);
+
+        // Magewire's assets, if the page layout left them to the first top-level component. Rendered once the component
+        // left the render stack, so they don't render as part of it.
+        if ($rendered !== null) {
+            $transport->setHtml($this->pageAssets->renderBefore($rendered) . $transport->getHtml());
+        }
     }
 }

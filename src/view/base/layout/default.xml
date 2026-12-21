@@ -26,13 +26,34 @@
         <block name="magewire"
                template="Magewirephp_Magewire::root.phtml"
         >
+            <arguments>
+                <argument name="page_assets" xsi:type="object">Magewirephp\Magewire\Model\View\PageAssets</argument>
+            </arguments>
+
+            <!-- Holds Magewire's stylesheet and the "magewire.priority" block when the page layout declares no
+                 component (see LayoutGenerateBlocksAfter). Rendered once, right before the first top-level component,
+                 or by root.phtml if no component took it (see PageAssets): a page without components gets neither. -->
+            <container name="magewire.assets" as="assets"/>
+
+            <!-- Integrations move the theme's Alpine.js here. Renders on every page, with or without components. -->
+            <container name="magewire.alpinejs.load" as="alpinejs.load"/>
+
+            <!-- The stylesheet as a link in the body. Not rendered by default: it only moves into "magewire.assets"
+                 together with the stylesheet in the head ("file" names the asset to take out of the head). -->
+            <block name="magewire.stylesheet"
+                   as="stylesheet"
+                   template="Magewirephp_Magewire::magewire/stylesheet.phtml"
+            >
+                <arguments>
+                    <argument name="file" xsi:type="string">Magewirephp_Magewire::css/magewire.css</argument>
+                </arguments>
+            </block>
+
             <block name="magewire.global"
                    as="global"
                    template="Magewirephp_Magewire::js/magewire/global.phtml"
             >
                 <container name="magewire.global.before" as="before">
-                    <container name="magewire.alpinejs.load"/>
-
                     <!-- Intended to hold custom Alpine JS code that must render
                          before any Magewire-related Alpine JS code. -->
                     <container name="magewire.alpinejs">
