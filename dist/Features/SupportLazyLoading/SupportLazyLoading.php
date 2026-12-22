@@ -14,6 +14,7 @@ use Magewirephp\Magewire\Attributes\Lazy;
 use Magewirephp\Magewire\Drawer\Utils;
 use Magewirephp\Magewire\Exceptions\MethodNotFoundException;
 use Magewirephp\Magewire\Features\SupportLifecycleHooks\SupportLifecycleHooks;
+use Magewirephp\Magewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
 use Magewirephp\Magewire\Mechanisms\ResolveComponents\Management\LayoutManager;
 use Magewirephp\Magewire\Support\Factory;
 use function Magewirephp\Magewire\on;
@@ -96,6 +97,7 @@ class SupportLazyLoading extends ComponentHook
      */
     public function dehydrate($context)
     {
+        $this->ensureLoadedUnlessLoading();
         if ($this->storeGet('isLazyLoadMounting') === true) {
             $context->addMemo('lazyLoaded', false);
             $context->addMemo('lazyIsolated', $this->storeGet('isLazyIsolated'));
@@ -106,16 +108,30 @@ class SupportLazyLoading extends ComponentHook
     }
     public function call($method, $params, $returnEarly)
     {
+        // A placeholder that hasn't loaded yet accepts nothing but its own __lazyLoad.
         if ($method !== '__lazyLoad') {
+            $this->ensureLoadedUnlessLoading();
             return;
         }
+        // Only a placeholder can load; an already loaded component refuses it.
         if ($this->storeGet('isLazyLoadHydrating') !== true) {
             throw new MethodNotFoundException($method);
+        }
+        // Ignore a repeat call within the request that loaded it.
+        if ($this->storeGet('isLazyLoadResumed') === true) {
+            $returnEarly();
+            return;
+        }
+        // Mount arguments are re-derived server-side (see below), so the browser sends none.
+        // Refuse any it does send, such as a mount params container captured for another component.
+        if ($params !== []) {
+            throw new CorruptComponentPayloadException();
         }
         // The block was rebuilt from its layout handles for this XHR, so its mount
         // arguments are available again — re-derive them rather than trusting the client.
         $mountParams = $this->component->magewireResolver()->arguments()->forMount()->all();
         $this->callMountLifecycleMethod($mountParams);
+        $this->storeSet('isLazyLoadResumed', true);
         $returnEarly();
     }
     /**
@@ -152,5 +168,22 @@ class SupportLazyLoading extends ComponentHook
         $hook = new SupportLifecycleHooks();
         $hook->setComponent($this->component);
         $hook->mount($params);
+    }
+    /**
+     * A placeholder hasn't been mounted yet, so nothing but loading it may run.
+     */
+    public function update($propertyName, $fullPath, $newValue)
+    {
+        $this->ensureLoadedUnlessLoading();
+    }
+    protected function ensureLoadedUnlessLoading()
+    {
+        if ($this->storeGet('isLazyLoadHydrating') !== true) {
+            return;
+        }
+        if ($this->storeGet('isLazyLoadResumed') === true) {
+            return;
+        }
+        throw new CorruptComponentPayloadException();
     }
 }

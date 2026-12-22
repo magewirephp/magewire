@@ -15,6 +15,26 @@ use function Magewirephp\Magewire\wrap;
 
 class SupportEvents extends \Livewire\Features\SupportEvents\SupportEvents
 {
+    /**
+     * A lazy component registers its listeners once it has loaded. Its placeholder accepts nothing
+     * but its own __lazyLoad, so an event sent to it before that would be rejected.
+     */
+    public function dehydrate($context)
+    {
+        $isPlaceholder = $this->storeGet('isLazyLoadMounting') === true;
+        $isLoading = $this->storeGet('isLazyLoadHydrating') === true;
+
+        if (! $isPlaceholder && ($context->isMounting() || $isLoading)) {
+            $listeners = static::getListenerEventNames($this->component);
+
+            $listeners && $context->addEffect('listeners', $listeners);
+        }
+
+        $dispatches = $this->getServerDispatchedEvents($this->component);
+
+        $dispatches && $context->addEffect('dispatches', $dispatches);
+    }
+
     public function call($method, $params, $returnEarly)
     {
         if ($method !== '__dispatch') {
