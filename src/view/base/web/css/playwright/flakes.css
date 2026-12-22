@@ -1,0 +1,112 @@
+/**
+ * Copyright © Willem Poortman 2021-present. All rights reserved.
+ *
+ * Please read the README and LICENSE files for more
+ * details on copyrights and license information.
+ */
+
+/* Styles of the developer Flakes (/magewire/playwright/flakes, /flakelab and the home page in developer mode). */
+
+.mw-flake-showcase,
+.mw-flake-home {
+    --mw-ink: #172033;
+    --mw-muted: #667085;
+    --mw-line: #e3e7ef;
+    --mw-accent: #4f46e5;
+    --mw-accent-soft: #eef2ff;
+    color: var(--mw-ink);
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.mw-flake-showcase { max-width: 1120px; margin: 2rem auto 5rem; }
+.mw-flake-showcase__header { margin-bottom: 1.5rem; }
+.mw-flake-showcase__eyebrow { margin: 0 0 .4rem; color: var(--mw-accent); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.mw-flake-showcase__title { margin: 0; font-size: 2.5rem; font-weight: 800; line-height: 1.1; }
+.mw-flake-showcase__intro { max-width: 680px; margin: .6rem 0 0; color: var(--mw-muted); line-height: 1.6; }
+.mw-flake-showcase__notice { max-width: 1120px; margin: 1rem auto 0; padding: .6rem .9rem; color: #b54708; font-size: .9rem; border-radius: .6rem; background: #fffaeb; }
+.mw-flake-showcase__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.mw-flake-showcase__section { display: flex; flex-direction: column; gap: .75rem; padding: 1.25rem; border: 1px solid var(--mw-line); border-radius: 1rem; background: #fff; box-shadow: 0 8px 30px rgba(23, 32, 51, .06); }
+.mw-flake-showcase__name { display: flex; gap: .6rem; align-items: center; margin: 0; font-size: 1.15rem; font-weight: 800; }
+.mw-flake-showcase__label { margin: 0; color: var(--mw-muted); font-size: .92rem; line-height: 1.55; }
+.mw-flake-showcase__stage { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; padding: 1rem; border-radius: .75rem; background: #f8fafc; }
+.mw-flake-showcase__host { display: flex; flex-direction: column; gap: .75rem; width: 100%; }
+.mw-flake-showcase__echo { margin: 0; }
+.mw-flake-showcase__meta { color: var(--mw-muted); font-size: .85rem; }
+
+.mw-flake-home { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin: 1rem 0; padding: 1rem 1.25rem; border: 1px dashed #a5b4fc; border-radius: 1rem; background: var(--mw-accent-soft); }
+.mw-flake-home__title { display: flex; gap: .6rem; align-items: center; margin: 0; font-weight: 650; }
+
+.mw-flake-badge { display: inline-flex; align-items: center; padding: .25rem .6rem; font-size: .75rem; font-weight: 800; line-height: 1.2; border-radius: 999px; }
+.mw-flake-badge--neutral { color: #344054; background: #f2f4f7; }
+.mw-flake-badge--success { color: #067647; background: #ecfdf3; }
+.mw-flake-badge--warning { color: #b54708; background: #fffaeb; }
+
+.mw-flake-button { display: inline-flex; gap: .35rem; align-items: center; padding: .55rem .9rem; font-weight: 750; border: 1px solid transparent; border-radius: .65rem; cursor: pointer; }
+.mw-flake-button--primary { color: #fff; background: var(--mw-accent, #4f46e5); }
+.mw-flake-button--secondary { color: #344054; border-color: #d0d5dd; background: #fff; }
+.mw-flake-button--quiet { color: var(--mw-accent, #4f46e5); background: #eef2ff; }
+
+.mw-flake-field { display: flex; flex-direction: column; gap: .35rem; width: 100%; }
+.mw-flake-field__label { font-size: .9rem; font-weight: 700; }
+.mw-flake-field__input { width: 100%; max-width: 360px; padding: .55rem .75rem; border: 1px solid #d0d5dd; border-radius: .6rem; background: #fff; }
+.mw-flake-field__input:focus { outline: 2px solid var(--mw-accent, #4f46e5); outline-offset: 1px; }
+.mw-flake-field__description { margin: 0; color: var(--mw-muted, #667085); font-size: .8rem; }
+
+.mw-flake-stepper { display: inline-flex; align-items: center; overflow: hidden; border: 1px solid #d0d5dd; border-radius: .65rem; background: #fff; }
+.mw-flake-stepper__button { width: 2.5rem; height: 2.5rem; font-size: 1.2rem; font-weight: 800; border: 0; background: #f8fafc; cursor: pointer; }
+.mw-flake-stepper__button:hover { background: #eef2ff; }
+.mw-flake-stepper__value { min-width: 3rem; font-variant-numeric: tabular-nums; font-weight: 800; text-align: center; }
+
+.mw-flake-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.mw-flake-modal__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .5); }
+.mw-flake-modal__panel { position: relative; width: 100%; max-width: 480px; overflow: hidden; border-radius: 1rem; background: #fff; box-shadow: 0 24px 70px rgba(15, 23, 42, .3); }
+.mw-flake-modal__title { margin: 0; padding: 1.1rem 1.25rem 0; font-size: 1.2rem; font-weight: 800; }
+.mw-flake-modal__body { padding: 1rem 1.25rem; }
+.mw-flake-modal__footer { display: flex; gap: .6rem; justify-content: flex-end; padding: .9rem 1.25rem; border-top: 1px solid #e3e7ef; background: #f8fafc; }
+
+.mw-flake-tabs { width: 100%; }
+.mw-flake-tabs__list { display: flex; gap: .25rem; border-bottom: 1px solid #e3e7ef; }
+.mw-flake-tabs__tab { margin-bottom: -1px; padding: .55rem .9rem; color: #667085; font-weight: 700; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; }
+.mw-flake-tabs__tab[aria-selected="true"] { color: #4f46e5; border-bottom-color: #4f46e5; }
+.mw-flake-tabs__panel { padding: 1rem .25rem 0; }
+
+@media (max-width: 760px) {
+    .mw-flake-showcase__grid { grid-template-columns: 1fr; }
+}
+
+/* Flake Lab (/magewire/playwright/flakelab). */
+.mw-flake-lab {
+    --mw-ink: #172033;
+    --mw-muted: #667085;
+    --mw-line: #e3e7ef;
+    --mw-accent: #4f46e5;
+    --mw-accent-soft: #eef2ff;
+    max-width: 1180px;
+    margin: 2rem auto 5rem;
+    color: var(--mw-ink);
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.mw-flake-lab__hero { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem; align-items: end; padding: 2rem; margin-bottom: 1.5rem; color: #fff; border-radius: 1.25rem; background: linear-gradient(135deg, #0f172a, #4f46e5 55%, #db2777); box-shadow: 0 24px 70px rgba(42, 34, 105, .22); }
+.mw-flake-lab__eyebrow { margin: 0 0 .5rem; color: #fbcfe8; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.mw-flake-lab__title { margin: 0; font-size: clamp(2.25rem, 5vw, 3.75rem); font-weight: 800; line-height: 1; }
+.mw-flake-lab__intro { max-width: 640px; margin: .9rem 0 0; color: #e0e7ff; line-height: 1.6; }
+.mw-flake-lab__controls { display: flex; flex-direction: column; gap: .5rem; align-items: flex-end; }
+.mw-flake-lab__renders { margin: 0; color: #e0e7ff; font-size: .9rem; }
+.mw-flake-lab__worlds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.mw-flake-lab__world-head { display: flex; justify-content: space-between; gap: .75rem; align-items: center; }
+.mw-flake-lab__row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.mw-flake-lab__echo { margin: .75rem 0 0; font-weight: 650; }
+.mw-flake-lab .mw-flake-card { overflow: hidden; border: 1px solid var(--mw-line); border-radius: 1rem; background: #fff; box-shadow: 0 8px 30px rgba(23, 32, 51, .06); }
+.mw-flake-lab .mw-flake-card .mw-flake-card { margin-top: .75rem; box-shadow: none; }
+.mw-flake-lab .mw-flake-card--accent { border-color: #c7d2fe; background: linear-gradient(145deg, #fff, #eef2ff); }
+.mw-flake-lab .mw-flake-card--muted { background: #f8fafc; }
+.mw-flake-lab .mw-flake-card__header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--mw-line); }
+.mw-flake-lab .mw-flake-card__body { padding: 1.1rem 1.25rem; }
+.mw-flake-lab .mw-flake-card__footer { display: flex; gap: .6rem; padding: .9rem 1.25rem; border-top: 1px solid var(--mw-line); background: rgba(248, 250, 252, .8); }
+.mw-flake-lab .mw-flake-heading { margin: 0; line-height: 1.2; }
+.mw-flake-lab .mw-flake-heading--strong { font-weight: 800; }
+.mw-flake-lab .mw-flake-heading--soft { color: var(--mw-muted); font-weight: 650; }
+
+@media (max-width: 800px) {
+    .mw-flake-lab__worlds { grid-template-columns: 1fr; }
+}

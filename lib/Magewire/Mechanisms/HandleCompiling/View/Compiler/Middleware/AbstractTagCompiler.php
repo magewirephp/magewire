@@ -14,7 +14,7 @@ namespace Magewirephp\Magewire\Mechanisms\HandleCompiling\View\Compiler\Middlewa
 use Magewirephp\Magewire\Mechanisms\HandleCompiling\Contracts\ViewCompilerInterface;
 
 /**
- * Shared machinery for prefix-based tag compilers (`<flux:button>`,
+ * Shared machinery for prefix-based tag compilers (`<flake:button>`,
  * `<slot:test>`, `<magewire:counter>`, …).
  *
  * Subclasses declare a tag prefix and how to emit the opening directive; the
@@ -29,6 +29,12 @@ use Magewirephp\Magewire\Mechanisms\HandleCompiling\Contracts\ViewCompilerInterf
  */
 abstract class AbstractTagCompiler implements ViewCompilerInterface
 {
+    /** Hash of the template being compiled, see nextId(). */
+    private string $source = '';
+
+    /** Tags compiled so far in the template being compiled. */
+    private int $tags = 0;
+
     /**
      * Atomic-quote attribute matcher shared by every tag-compiler middleware.
      *
@@ -57,7 +63,7 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
         REGEX;
 
     /**
-     * The literal tag prefix that appears before the colon (`flux`, `slot`,
+     * The literal tag prefix that appears before the colon (`flake`, `slot`,
      * `magewire`, …). The base class regex-quotes this when assembling the
      * matching pattern, so subclasses just return the plain string.
      */
@@ -111,6 +117,9 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
             return $value;
         }
 
+        $this->source = hash('sha256', $this->prefix() . "\0" . $value);
+        $this->tags = 0;
+
         $value = $this->compileSelfClosingTags($value);
         $value = $this->compileOpeningTags($value);
 
@@ -123,6 +132,26 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
      * distribute attributes, start buffering — and it's not a meaningful
      * extension point.
      */
+    /**
+     * The id of the next tag in the template being compiled.
+     *
+     * Deterministic: derived from the template source and the tag's position in it, so compiling the same template
+     * again (cleared views, a deploy, another node) gives the same ids. HTML rendered from an earlier compile, e.g. a
+     * page from the full page cache, keeps matching its components. Repeated renders of one tag (loops) are told apart
+     * at runtime by an occurrence suffix.
+     */
+    final protected function nextId(): string
+    {
+        $hash = hash('sha256', $this->source . "\0" . $this->tags++, true);
+        $id = '';
+
+        for ($i = 0; $i < 5; $i++) {
+            $id .= chr(65 + ( ord($hash[$i]) % 26 ));
+        }
+
+        return $id;
+    }
+
     final protected function preamble(string $var, string $attributes): string
     {
         return "<?php if (isset(\${$var})): ?>
@@ -162,7 +191,7 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
      */
     protected function parseParams(string $params): string
     {
-        preg_match_all('/(?<key>[\w:.@%-]+)\s*=\s*(?<value>"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|[^\s>]+)/ms', $params, $matches);
+        preg_match_all('/(?<key>[\w:.@%-]+)(?:\s*=\s*(?<value>"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|[^\s>]+))?/ms', $params, $matches);
 
         $bags = [
             'attributes' => [],
@@ -171,7 +200,9 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
         ];
 
         foreach ($matches['key'] as $i => $key) {
-            $value = $this->stripQuotes($matches['value'][$i]);
+            $value = $this->stripQuotes($matches['value'][$i] ?? '');
+            // A valueless attribute (e.g. x-cloak or disabled) is a boolean flag.
+            $valueless = ( $matches['value'][$i] ?? '' ) === '';
 
             // Outer prefix — emission mode.
             $mode = 'literal';
@@ -194,9 +225,10 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
             }
 
             // Emit value per mode.
-            $emission = match ($mode) {
-                'bound' => $value,
-                'escaped' => $this->phpString(htmlspecialchars($value, ENT_QUOTES, 'UTF-8')),
+            $emission = match (true) {
+                $valueless => 'true',
+                $mode === 'bound' => $value,
+                $mode === 'escaped' => $this->phpString(htmlspecialchars($value, ENT_QUOTES, 'UTF-8')),
                 default => $this->phpString($value)
             };
 
@@ -213,7 +245,8 @@ abstract class AbstractTagCompiler implements ViewCompilerInterface
 
     protected function phpString(string $value): string
     {
-        return '"' . addcslashes($value, "\"\\") . '"';
+        // Escape "$" too: a literal such as x-on:click="$dispatch('open')" must not interpolate a PHP variable.
+        return '"' . addcslashes($value, "\"\\$") . '"';
     }
 
     private function compileOpeningTags(string $value): string
