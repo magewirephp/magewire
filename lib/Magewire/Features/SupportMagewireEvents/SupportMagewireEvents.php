@@ -62,7 +62,8 @@ class SupportMagewireEvents extends ComponentHook
 
     public function dehydrate(ComponentContext $context): void
     {
-        if (! $context->isMounting() || ! $context->hasEffect('listeners')) {
+        // Listeners go out on mount, or once a lazy component has loaded.
+        if (! $context->hasEffect('listeners')) {
             return;
         }
 

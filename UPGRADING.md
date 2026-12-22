@@ -1,3 +1,19 @@
+# Upgrading to Magewire 3.8.2
+
+Magewire 3.8.2 brings the security hardening of newer Livewire 3.8.x releases to the 3.8 line. The core stays on Livewire 3.7.15 and Alpine 3.15.11. No component code has to change.
+
+### After deploying
+
+- **Refresh pages that were already open.** The bundled JavaScript has a new version hash, and update requests are validated more strictly. A tab from before the update can get its next update rejected; a reload fixes it.
+- Run `bin/magento setup:static-content:deploy` (production mode) and `bin/magento cache:flush` as usual, so the new bundles are served.
+
+### What changes
+
+- **Lazy components.** Until it has loaded, a lazy component accepts only its own `__lazyLoad` call, without parameters. Property updates, other method calls and events are rejected, and its listeners are registered once it has loaded.
+- **Nested components.** A child that its parent renders again in the same request must belong to that parent and key.
+- **Stricter payload validation.** A malformed update request is rejected as a whole with a `CorruptComponentPayloadException`, before any component is touched. Requests sent by Magewire's own JavaScript always pass.
+- **Query string parsing in the bundled JavaScript** can no longer write to JavaScript prototypes (CVE-2026-81887). Magewire doesn't use this code itself, but custom code that uses Alpine's `$queryString` does.
+
 # Upgrading to Magewire 3.0
 
 Magewire 3 is a full rewrite. Its core is now a port of [Laravel Livewire v3](https://livewire.laravel.com/docs/upgrading), layered onto a Magento-native Mechanisms and Features pipeline. If you're coming from Magewire 1.x, or from Laravel Livewire, this guide covers only the essentials — enough to get an existing component booting on 3.0. For the full reference, see the [docs](https://magewirephp.github.io/magewire-docs/) and the `magewire-backwards-compatibility` skill.

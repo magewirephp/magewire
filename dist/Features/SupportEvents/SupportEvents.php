@@ -45,9 +45,15 @@ class SupportEvents extends ComponentHook
             $this->component->skipRender();
         }
     }
-    function dehydrate($context)
+    /**
+     * A lazy component registers its listeners once it has loaded. Its placeholder accepts nothing
+     * but its own __lazyLoad, so an event sent to it before that would be rejected.
+     */
+    public function dehydrate($context)
     {
-        if ($context->mounting) {
+        $isPlaceholder = $this->storeGet('isLazyLoadMounting') === true;
+        $isLoading = $this->storeGet('isLazyLoadHydrating') === true;
+        if (!$isPlaceholder && ($context->isMounting() || $isLoading)) {
             $listeners = static::getListenerEventNames($this->component);
             $listeners && $context->addEffect('listeners', $listeners);
         }

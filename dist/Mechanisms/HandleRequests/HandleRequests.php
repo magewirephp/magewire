@@ -123,6 +123,8 @@ class HandleRequests extends Mechanism
     {
         /** @var ComponentRequestContext[] $updates */
         $requestPayload = $this->request->getParam('components');
+        // Reject a malformed payload as a whole, before any component is touched.
+        ComponentsPayload::assertWellFormed($requestPayload);
         $finish = trigger('request', $requestPayload);
         $requestPayload = $finish($requestPayload);
         $componentResponses = [];
